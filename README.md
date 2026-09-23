@@ -9,14 +9,14 @@
 
 Trong bối cảnh an ninh mạng ngày càng phức tạp, các đường liên kết lừa đảo (**Phishing URLs**) là phương thức hàng đầu được kẻ tấn công sử dụng để đánh cắp thông tin tài khoản, mật khẩu và dữ liệu nhạy cảm của người dùng.
 
-Dự án xây dựng một **Hệ thống Phân loại Phishing URL tự động dựa trên Học máy (Machine Learning)** với bộ dữ liệu gần **550,000 liên kết**. Hệ thống sử dụng 3 thuật toán phổ biến là **Random Forest**, **XGBoost** và **Support Vector Machine (SVM)** kết hợp cùng quy tắc trích xuất **15 đặc trưng cấu trúc URL** và bộ lọc **Tên miền Chính chủ Uy tín (Official Domain Whitelist)**.
+Dự án xây dựng một **Hệ thống Phân loại Phishing URL tự động dựa trên Học máy (Machine Learning)** với bộ dữ liệu gần **550,000 liên kết**. Hệ thống sử dụng 3 thuật toán phổ biến là **Random Forest**, **XGBoost** và **Support Vector Machine (SVM)** kết hợp cùng quy tắc trích xuất **18 đặc trưng cấu trúc & toán học URL** và bộ lọc **Tên miền Chính chủ Uy tín (Official Domain Whitelist)**.
 
 ---
 
 ## Tính năng 
 
 1. **🔍 Kiểm tra URL Đơn lẻ:**
-   - Phân tích trực quan 15 nhóm đặc trưng kỹ thuật của URL thời gian thực.
+   - Phân tích trực quan 18 nhóm đặc trưng kỹ thuật và toán học của URL thời gian thực.
    - Kết hợp vote đồng thuận xác suất từ 3 thuật toán ML và hiển thị mức độ rủi ro kèm màu sắc trực quan (Đỏ: Phishing / Xanh: An toàn).
 
 
@@ -27,7 +27,7 @@ Dự án xây dựng một **Hệ thống Phân loại Phishing URL tự động
 
 ---
 
-##Bộ 15 Nhóm Đặc trưng Trích xuất từ URL
+## Bộ 18 Nhóm Đặc trưng Trích xuất từ URL
 
 | STT | Tên Đặc trưng (`Feature`) | Mô tả chi tiết |
 | :---: | :--- | :--- |
@@ -46,18 +46,21 @@ Dự án xây dựng một **Hệ thống Phân loại Phishing URL tự động
 | 13 | `count_dots` | Số lượng dấu chấm (`.`) có trong URL. |
 | 14 | `count_hyphens` | Số lượng dấu gạch ngang (`-`) có trong URL. |
 | 15 | `count_digits` | Số lượng chữ số xuất hiện trong chuỗi URL. |
+| 16 | `shannon_entropy` | Độ hỗn loạn ký tự Shannon (phát hiện tên miền sinh tự động DGA, hash token). |
+| 17 | `brand_min_distance` | Khoảng cách Levenshtein tối thiểu tới thương hiệu lớn (bắt bẫy chính tả Typosquatting). |
+| 18 | `digit_letter_ratio` | Tỷ lệ chữ số trên chữ cái (phát hiện link chèn tham số/IP số dày đặc). |
 
 ---
 
-## Kết quả Đánh giá Mô hình Học máy
+## Kết quả Đánh giá Mô hình Học máy (18 Đặc trưng & Cân bằng Trọng số)
 
-Các mô hình được huấn luyện và đánh giá trên bộ dữ liệu **549,346 URLs** (phần chia Train/Test: 80/20):
+Các mô hình được huấn luyện và đánh giá trên bộ dữ liệu **549,346 URLs** (phân chia Train/Test: 80/20 với 109,870 mẫu test):
 
-| Thuật toán Học máy | Accuracy | Precision | Recall | F1-Score | ROC-AUC | Thời gian Huấn luyện |
+| Thuật toán Học máy | Accuracy | Precision | Recall (Độ nhạy) | F1-Score | ROC-AUC | Bắt trúng Phishing (TP) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-|  **Random Forest** | **83.60%** | **80.50%** | **55.95%** | **66.02%** | **87.35%** | 7.84 giây |
-|  **XGBoost** | **83.24%** | **79.25%** | **55.72%** | **65.44%** | **86.72%** | 1.47 giây |
-|  **Support Vector Machine (SVM)** | **77.55%** | **77.15%** | **30.06%** | **43.26%** | **73.39%** | 4.75 giây |
+| ⭐ **Random Forest** *(Mô hình chính)* | **84.64%** | **70.70%** | **78.68%** | **74.48%** | **91.80%** | **24,616** |
+| ⚡ **XGBoost** | **83.82%** | **68.96%** | **78.50%** | **73.42%** | **91.18%** | **24,560** |
+| 📈 **Support Vector Machine (SVM)** | **78.46%** | **74.72%** | **36.81%** | **49.32%** | **78.87%** | **11,516** |
 
 ---
 

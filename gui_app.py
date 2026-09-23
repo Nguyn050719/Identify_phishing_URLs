@@ -1,6 +1,8 @@
 import os
 import sys
 import re
+import math
+from collections import Counter
 import warnings
 import urllib.parse
 import pandas as pd
@@ -10,6 +12,7 @@ import tldextract
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
+from rapidfuzz.distance import Levenshtein
 
 warnings.filterwarnings("ignore")
 
@@ -26,7 +29,8 @@ OFFICIAL_LEGITIMATE_DOMAINS = {
     'google.com', 'google.co.vi', 'google.com.vn', 'google.co.uk', 'google.fr', 'google.de',
     'microsoft.com', 'apple.com', 'amazon.com', 'facebook.com', 'github.com',
     'youtube.com', 'wikipedia.org', 'cloudflare.com', 'bing.com', 'yahoo.com',
-    'office.com', 'live.com', 'outlook.com', 'linkedin.com', 'twitter.com', 'instagram.com'
+    'office.com', 'live.com', 'outlook.com', 'linkedin.com', 'twitter.com', 'instagram.com',
+    'chinhphu.vn'
 }
 
 # Danh sách dịch vụ rút gọn URL
@@ -72,8 +76,36 @@ FEATURE_COLUMNS = [
     'is_official_domain',
     'count_dots',
     'count_hyphens',
-    'count_digits'
+    'count_digits',
+    'shannon_entropy',
+    'brand_min_distance',
+    'digit_letter_ratio'
 ]
+
+# Ngưỡng phân loại Phishing (Hạ từ 0.50 xuống 0.35 để tối ưu Recall, giảm bỏ sót URL lừa đảo)
+PHISHING_THRESHOLD = 0.35
+
+def calculate_shannon_entropy(url_str):
+    if not url_str:
+        return 0.0
+    length = len(url_str)
+    counts = Counter(url_str)
+    entropy = -sum((count / length) * math.log2(count / length) for count in counts.values())
+    return round(entropy, 4)
+
+def calculate_min_brand_distance(domain_name):
+    if not domain_name:
+        return 99
+    d_lower = str(domain_name).lower()
+    return min(Levenshtein.distance(d_lower, brand) for brand in TARGETED_BRANDS)
+
+def calculate_digit_letter_ratio(url_str, count_digits=None):
+    if not url_str:
+        return 0.0
+    if count_digits is None:
+        count_digits = sum(c.isdigit() for c in url_str)
+    letters = sum(c.isalpha() for c in url_str)
+    return round(float(count_digits / (letters + 1.0)), 4)
 
 def is_ip_address(hostname):
     if not hostname:
@@ -251,6 +283,10 @@ def extract_features(url, auto_unshorten=True):
     count_hyphens = url_str.count('-')
     count_digits = sum(c.isdigit() for c in url_unquoted)
 
+    shannon_entropy = calculate_shannon_entropy(url_str)
+    brand_min_distance = calculate_min_brand_distance(domain_name)
+    digit_letter_ratio = calculate_digit_letter_ratio(url_unquoted, count_digits=count_digits)
+
     res = {
         'url_length': url_length,
         'host_path_length': host_path_length,
@@ -266,7 +302,10 @@ def extract_features(url, auto_unshorten=True):
         'is_official_domain': is_official_domain,
         'count_dots': count_dots,
         'count_hyphens': count_hyphens,
-        'count_digits': count_digits
+        'count_digits': count_digits,
+        'shannon_entropy': shannon_entropy,
+        'brand_min_distance': brand_min_distance,
+        'digit_letter_ratio': digit_letter_ratio
     }
     if unshortened_url:
         res['unshortened_url'] = unshortened_url
@@ -582,6 +621,9 @@ class PhishingDetectorApp:
         feat_str += f"7. Từ khóa bảo mật nhạy cảm  : {feats['security_keyword_count']} từ ({'CÓ ⚠️' if feats['has_security_keywords'] else 'Không'})\n"
         feat_str += f"8. Mạo danh thương hiệu lớn  : {'CÓ ⚠️ (Brand Spoofing)' if feats['targets_brand'] else 'Không'}\n"
         feat_str += f"9. Tên miền uy tín chính chủ : {'CÓ ✅ (Official Domain)' if feats['is_official_domain'] else 'Không'}\n"
+        feat_str += f"10. Độ hỗn loạn Entropy     : {feats['shannon_entropy']} ({'Cao ⚠️' if feats['shannon_entropy'] >= 4.5 else 'Bình thường'})\n"
+        feat_str += f"11. K/c Thương hiệu tối thiểu: {feats['brand_min_distance']} ({'Nguy cơ Typosquatting ⚠️' if (feats['brand_min_distance'] <= 2 and feats['is_official_domain'] == 0) else 'Bình thường'})\n"
+        feat_str += f"12. Tỷ lệ Số / Chữ cái      : {feats['digit_letter_ratio']}\n"
         feat_str += f"----------------------------------------\n"
         feat_str += f"Số dấu chấm (.): {feats['count_dots']} | Số gạch ngang (-): {feats['count_hyphens']} | Số chữ số: {feats['count_digits']}\n"
 
@@ -626,12 +668,12 @@ class PhishingDetectorApp:
         rf_prob = probabilities.get("Random Forest", 0.0)
 
         if rf_pred is not None:
-            is_phishing = (rf_pred == 1)
+            is_phishing = (rf_prob >= PHISHING_THRESHOLD)
             main_prob = rf_prob
         else:
             total_models = len(predictions)
             avg_prob = sum(probabilities.values()) / total_models if total_models > 0 else 0
-            is_phishing = (phishing_votes >= (total_models / 2))
+            is_phishing = (avg_prob >= PHISHING_THRESHOLD)
             main_prob = avg_prob
 
         if feats['is_official_domain'] == 1 and feats['has_ip'] == 0 and feats['is_shortened'] == 0 and feats['abnormal_double_slash'] == 0 and feats['subdomain_abuse'] == 0 and feats['has_at_symbol'] == 0 and feats['targets_brand'] == 0:
@@ -647,11 +689,11 @@ class PhishingDetectorApp:
                 self.alert_banner.configure(fg_color="#16a34a")
 
         res_str = "=== KẾT QUẢ ĐÁNH GIÁ 3 MÔ HÌNH ===\n"
-        res_str += "⭐ (Mô hình Random Forest - Accuracy 83.60% - làm căn cứ quyết định chính)\n\n"
+        res_str += "⭐ (Mô hình Random Forest - Accuracy 84.64% - làm căn cứ quyết định chính)\n\n"
         for name in ["Random Forest", "XGBoost", "SVM"]:
             if name in predictions and predictions[name] is not None:
-                pred = predictions[name]
                 prob = probabilities[name]
+                pred = 1 if prob >= PHISHING_THRESHOLD else 0
                 status = "🔴 PHISHING (Lừa đảo)" if pred == 1 else "🟢 BENIGN (An toàn)"
                 tag = " ⭐ [Mô hình chính]" if name == "Random Forest" else ""
                 res_str += f"► Mô hình {name}{tag}:\n"
@@ -799,14 +841,13 @@ class PhishingDetectorApp:
                 p_xgb = probs_xgb[idx]
                 p_svm = probs_svm[idx]
 
-                # Primary Decision Engine: Random Forest (Accuracy 83.60%)
+                # Primary Decision Engine: Random Forest (Ngưỡng 0.35)
                 if rf:
                     main_prob = p_rf
-                    is_phish = (p_rf >= 0.5)
+                    is_phish = (p_rf >= PHISHING_THRESHOLD)
                 else:
                     main_prob = (p_rf + p_xgb + p_svm) / 3.0
-                    votes = (1 if p_rf >= 0.5 else 0) + (1 if p_xgb >= 0.5 else 0) + (1 if p_svm >= 0.5 else 0)
-                    is_phish = (votes >= 2)
+                    is_phish = (main_prob >= PHISHING_THRESHOLD)
 
                 # Official Whitelist Check
                 if feats['is_official_domain'] == 1 and feats['has_ip'] == 0 and feats['is_shortened'] == 0 and feats['abnormal_double_slash'] == 0 and feats['subdomain_abuse'] == 0 and feats['has_at_symbol'] == 0 and feats['targets_brand'] == 0:

@@ -30,3 +30,5 @@ models/*.joblib
 # Tệp tạm & Logs
 *.log
 scratch/
+.tld_cache/
+data/processed/.tld_cache/
