@@ -38,7 +38,7 @@ Dự án xây dựng một **Hệ thống Phân loại Phishing URL tự động
 | 5 | `has_ip` | URL sử dụng trực tiếp địa chỉ IP (IPv4 / Hex) thay vì tên miền chuẩn. |
 | 6 | `abnormal_double_slash` | Xuất hiện ký tự `//` bất thường tại vị trí khác sau giao thức `http(s)://`. |
 | 7 | `has_at_symbol` | Sử dụng ký tự `@` nhằm đánh lừa trình duyệt bỏ qua hostname thực. |
-| 8 | `is_shortened` | Sử dụng các dịch vụ rút gọn liên kết (như *bit.ly*, *tinyurl.com*, *t.co*...). |
+| 8 | `is_shortened` | Nhận diện >190+ dịch vụ rút gọn liên kết (Quốc tế và Việt Nam: *bit.ly*, *tinyurl*, *bom.so*, *sum.vn*, *shorten.asia*, *vnshort*, *link1s*, *s.id*...). Tự động Unshorten giải mã URL đích và cảnh báo che giấu chuyển hướng lừa đảo. |
 | 9 | `has_security_keywords` | Kiểm tra sự xuất hiện của các từ khóa nhạy cảm (`login`, `banking`, `verify`...). |
 | 10 | `security_keyword_count` | Số lượng từ khóa bảo mật xuất hiện trong URL. |
 | 11 | `targets_brand` | Phát hiện dấu hiệu mạo danh các thương hiệu lớn (*PayPal*, *Apple*, *Amazon*...). |

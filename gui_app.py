@@ -33,17 +33,48 @@ OFFICIAL_LEGITIMATE_DOMAINS = {
     'chinhphu.vn'
 }
 
-# Danh sách dịch vụ rút gọn URL
+# Danh sách dịch vụ rút gọn URL (Hơn 190+ dịch vụ phổ biến tại Việt Nam & Quốc tế)
 SHORTENING_SERVICES = {
-    'bit.ly', 'tinyurl.com', 'tinyurl.vn', 'vnshort.com', 'vnshort.vn', 'vnshort.net', 't.co', 'goo.gl', 'is.gd', 'cli.gs',
-    'yfrog.com', 'migre.me', 'ff.im', 'tiny.cc', 'url4.eu', 'twit.ac',
-    'su.pr', 'twurl.nl', 'snipurl.com', 'short.to', 'BudURL.com',
-    'ping.fm', 'post.ly', 'Just.as', 'bkite.com', 'snipr.com', 'fic.kr',
-    'loopt.us', 'to.ly', 'rayurl.com', 'ow.ly', 'sharein.com', 'is.gd',
-    'link.zip.net', 'ity.im', 'q.gs', 'is.gd', 'po.st', 'bc.vc',
-    'twitthis.com', 'u.to', 'j.mp', 'buzurl.com', 'cutt.ly', 'adf.ly',
-    'rb.gy', 'shorturl.at', 's.id', 'vn.short.gy', 'rutgon.me', 'bit.do',
-    'v.gd', 't.ly', 'clck.ru'
+    # --- Dịch vụ rút gọn phổ biến tại Việt Nam & Đông Nam Á ---
+    'bom.so', 'bom.to', 'sum.vn', 'shorten.asia', 'tinyurl.vn',
+    'rutgon.me', 'rutgon.vn', 'rutgonlink.vn', 'rutgonlink.com', 'linkrutgon.com',
+    'vnshort.com', 'vnshort.vn', 'vnshort.net', 'vn.short.gy',
+    'bitly.vn', 'bitly.com.vn', 's.id', 'urlvn.net', '1shorten.com',
+    'link1s.com', 'link1s.net', 'link1s.io', 'layma.net', 'laylink.net',
+    'yeumoney.com', 'traffic1s.com', 'trafficuser.net', 'megaurl.in', 'megaurl.mobi',
+    '123link.co', '123link.vip', '123link.io', '123link.pw', '123link.pro',
+    'ouo.io', 'ouo.press', 'mshare.xyz', 'licklink.net', 'mmo1s.com',
+    'shorturl.asia',
+
+    # --- Dịch vụ rút gọn quốc tế lớn & phổ biến ---
+    'bit.ly', 'bitly.com', 'j.mp', 'tinyurl.com', 'tiny.cc', 'tiny.one',
+    'tiny.pl', 'tny.im', 'tiny-url.info', 't.co', 'goo.gl', 'ow.ly',
+    'is.gd', 'v.gd', 'buff.ly', 'rebrand.ly', 'rebrandly.com',
+    'cutt.ly', 'cutt.us', 'cutt.top', 'rb.gy', 't.ly', 'shorturl.at',
+    'shorturl.ac', 'shorturl.ca', 'shorturl24.com', 'shorturl.space',
+    'bl.ink', 'b.link', 'short.io', 'shortcm.li', 'short.gy', 'clck.ru',
+    'adf.ly', 'adfoc.us', 'bit.do', 'po.st', 'bc.vc', 'u.to',
+    'snipurl.com', 'snipr.com', 'snip.ly', 'sn.im', 'snip.li',
+    'su.pr', 'twurl.nl', 'cli.gs', 'yfrog.com', 'migre.me', 'ff.im',
+    'url4.eu', 'twit.ac', 'short.to', 'budurl.com', 'ping.fm', 'post.ly',
+    'just.as', 'bkite.com', 'fic.kr', 'loopt.us', 'to.ly', 'rayurl.com',
+    'sharein.com', 'link.zip.net', 'ity.im', 'q.gs', 'twitthis.com',
+    'buzurl.com', 'gg.gg', 'soo.gd', 'qr.net', 'qr.ae', 'trib.al',
+    'lnkd.in', 'fb.me', 'wp.me', 'git.io', 'dlvr.it', 'tr.im',
+    'chilp.it', 'ur1.ca', 'cur.lv', 'sh.st', 'festyy.com', 'destyy.com',
+    'shrtco.de', '9qr.de', 'shiny.link', 'zpr.io', 'vzturl.com',
+    'dft.ba', 'doiop.com', '2.gp', '2.ht', '0rz.tw', 'vurl.com',
+    'urlzs.com', '1url.com', 'kutt.it', 'dub.co', 'dub.sh', 'rotf.lol',
+    'freeurlshortener.net', 'short.am', 'shrinke.me', 'gplinks.co',
+    'gplinks.in', 'droplink.co', 'exe.io', 'exey.io', 'fc.lc',
+    'clicksfly.com', 'za.gl', 'za.uy', 'hyperurl.co', 'x.co', 'me2.do',
+    'vo.la', 'surli.cc', 'prettylinks.com', '1drv.ms', 'shortenworld.com',
+    'cutl.in', 'cutp.in', 'surl.li', 'shrunk.xyz', 'cleanuri.com',
+    'han.gl', 'urlr.me', 'shortl.ink', 'shlink.io', 'chl.li',
+    'clk.im', 'clk.ink', 'clk.press', 'clk.sh', 'zi.ma', 'short.link',
+    'tiny.ie', 'v.ht', 'tny.sh', 'minurl.com', 'fur.ly', 'x.gd',
+    'shorten.me', 'purl.org', 'urlgeni.us', 'shorturl.com', 'shortnr.com',
+    'shorturl.to', 'slink.bid', 'shortenurl.com', 'qr.link', 'me-qr.com'
 }
 
 # Từ khóa nhạy cảm
@@ -127,17 +158,24 @@ def unshorten_single(url, timeout=2.5):
     try:
         parsed = urllib.parse.urlparse(url_for_parse)
         path = parsed.path
+        hostname = (parsed.netloc or "").split(':')[0].lower()
         ext = tldextract.extract(url_for_parse)
-        registered_domain = getattr(ext, 'top_domain_under_public_suffix', getattr(ext, 'registered_domain', ''))
-        domain_name = ext.domain
-        suffix = ext.suffix
-        full_domain = f"{domain_name}.{suffix}".lower() if suffix else domain_name.lower()
+        registered_domain = getattr(ext, 'top_domain_under_public_suffix', getattr(ext, 'registered_domain', '')).lower()
+        domain_name = ext.domain.lower()
+        suffix = ext.suffix.lower()
+        full_domain = f"{domain_name}.{suffix}" if suffix else domain_name
     except Exception:
         path = ""
+        hostname = ""
         registered_domain = ""
         full_domain = ""
         
-    is_shortener_domain = (full_domain in SHORTENING_SERVICES or registered_domain.lower() in SHORTENING_SERVICES)
+    is_shortener_domain = (
+        full_domain in SHORTENING_SERVICES or 
+        registered_domain in SHORTENING_SERVICES or
+        hostname in SHORTENING_SERVICES or
+        any(hostname.endswith('.' + s) for s in SHORTENING_SERVICES)
+    )
     looks_like_shortener_path = (len(path.strip('/')) > 0 and len(path.strip('/')) <= 20 and '.' not in path)
     
     if not (is_shortener_domain or looks_like_shortener_path):
@@ -209,10 +247,15 @@ def extract_features(url, auto_unshorten=True):
         else:
             url_for_parse_init = original_url if (original_url.lower().startswith('http://') or original_url.lower().startswith('https://')) else 'http://' + original_url
             try:
+                parsed_init = urllib.parse.urlparse(url_for_parse_init)
+                host_init = (parsed_init.netloc or "").split(':')[0].lower()
                 ext_i = tldextract.extract(url_for_parse_init)
-                reg_dom_i = getattr(ext_i, 'top_domain_under_public_suffix', getattr(ext_i, 'registered_domain', ''))
+                reg_dom_i = getattr(ext_i, 'top_domain_under_public_suffix', getattr(ext_i, 'registered_domain', '')).lower()
                 full_dom_i = f"{ext_i.domain}.{ext_i.suffix}".lower() if ext_i.suffix else ext_i.domain.lower()
-                if full_dom_i in SHORTENING_SERVICES or reg_dom_i.lower() in SHORTENING_SERVICES:
+                if (full_dom_i in SHORTENING_SERVICES or 
+                    reg_dom_i in SHORTENING_SERVICES or 
+                    host_init in SHORTENING_SERVICES or
+                    any(host_init.endswith('.' + s) for s in SHORTENING_SERVICES)):
                     was_shortened = 1
             except Exception:
                 pass
@@ -234,9 +277,9 @@ def extract_features(url, auto_unshorten=True):
     try:
         ext = tldextract.extract(url_for_parse)
         subdomain = ext.subdomain
-        registered_domain = getattr(ext, 'top_domain_under_public_suffix', getattr(ext, 'registered_domain', ''))
-        domain_name = ext.domain
-        suffix = ext.suffix
+        registered_domain = getattr(ext, 'top_domain_under_public_suffix', getattr(ext, 'registered_domain', '')).lower()
+        domain_name = ext.domain.lower()
+        suffix = ext.suffix.lower()
     except Exception:
         subdomain = ""
         registered_domain = ""
@@ -259,8 +302,16 @@ def extract_features(url, auto_unshorten=True):
     abnormal_double_slash = 1 if last_double_slash > 7 else 0
     has_at_symbol = 1 if '@' in url_str else 0
 
-    full_domain = f"{domain_name}.{suffix}".lower() if suffix else domain_name.lower()
-    is_shortened = 1 if (was_shortened or full_domain in SHORTENING_SERVICES or registered_domain.lower() in SHORTENING_SERVICES) else 0
+    full_domain = f"{domain_name}.{suffix}" if suffix else domain_name
+    host_clean = hostname.split(':')[0].lower()
+    is_shortener_match = (
+        was_shortened or 
+        full_domain in SHORTENING_SERVICES or 
+        registered_domain in SHORTENING_SERVICES or
+        host_clean in SHORTENING_SERVICES or
+        any(host_clean.endswith('.' + s) for s in SHORTENING_SERVICES)
+    )
+    is_shortened = 1 if is_shortener_match else 0
 
     security_keyword_count = sum(1 for kw in SECURITY_KEYWORDS if kw in url_lower)
     has_security_keywords = 1 if security_keyword_count > 0 else 0
@@ -315,8 +366,8 @@ def extract_features(url, auto_unshorten=True):
 class PhishingDetectorApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("Phishing URL Detector - Học máy cho bảo mật")
-        self.root.geometry("1050x780")
+        self.root.title("Phishing URL Detector")
+        self.root.geometry("1100x800")
         self.root.resizable(True, True)
 
         self.models_dir = "models"
@@ -359,26 +410,18 @@ class PhishingDetectorApp:
 
         title_label = ctk.CTkLabel(
             header_frame, 
-            text=" HỆ THỐNG TỰ ĐỘNG NHẬN DIỆN & PHÂN LOẠI PHISHING URL", 
+            text="HỆ THỐNG TỰ ĐỘNG NHẬN DIỆN & PHÂN LOẠI PHISHING URL", 
             font=ctk.CTkFont(size=20, weight="bold"),
             text_color="#60a5fa"
         )
-        title_label.pack(pady=8)
-
-        subtitle_label = ctk.CTkLabel(
-            header_frame, 
-            text="Đồ án Học máy cho bảo mật | Sử dụng 3 thuật toán: Random Forest, SVM & XGBoost", 
-            font=ctk.CTkFont(size=12),
-            text_color="#9ca3af"
-        )
-        subtitle_label.pack(pady=(0, 8))
+        title_label.pack(pady=12)
 
         # Tabview navigation
         self.tabview = ctk.CTkTabview(self.root, corner_radius=10)
         self.tabview.pack(fill="both", expand=True, padx=15, pady=(0, 15))
 
-        self.tab_single = self.tabview.add("🔍 Kiểm tra URL Đơn lẻ")
-        self.tab_batch = self.tabview.add("📁 Kiểm tra Hàng loạt (File CSV/Excel)")
+        self.tab_single = self.tabview.add("Kiểm tra URL Đơn lẻ")
+        self.tab_batch = self.tabview.add("Kiểm tra Hàng loạt (File CSV/Excel)")
 
         self.setup_tab_single()
         self.setup_tab_batch()
@@ -403,7 +446,7 @@ class PhishingDetectorApp:
 
         btn_analyze = ctk.CTkButton(
             entry_container, 
-            text="🔍 KIỂM TRA URL", 
+            text="KIỂM TRA URL", 
             font=ctk.CTkFont(size=14, weight="bold"),
             fg_color="#2563eb",
             hover_color="#1d4ed8",
@@ -443,33 +486,273 @@ class PhishingDetectorApp:
         left_panel = ctk.CTkFrame(content_frame, corner_radius=10)
         left_panel.pack(side="left", fill="both", expand=True, padx=(0, 10))
 
-        feat_title = ctk.CTkLabel(left_panel, text="📊 Phân tích 8 Nhóm Đặc trưng URL", font=ctk.CTkFont(size=15, weight="bold"), text_color="#38bdf8")
-        feat_title.pack(anchor="w", padx=15, pady=10)
+        feat_title = ctk.CTkLabel(left_panel, text="Phân tích Đặc trưng URL", font=ctk.CTkFont(size=15, weight="bold"), text_color="#38bdf8")
+        feat_title.pack(anchor="w", padx=15, pady=(12, 6))
 
-        self.features_text = ctk.CTkTextbox(left_panel, font=ctk.CTkFont(family="Consolas", size=12), activate_scrollbars=True)
-        self.features_text.pack(fill="both", expand=True, padx=15, pady=(0, 15))
-        self.features_text.insert("1.0", "Hãy nhập URL và bấm 'KIỂM TRA URL' để xem chi tiết các đặc trưng trích xuất.")
+        self.features_scroll = ctk.CTkScrollableFrame(left_panel, fg_color="transparent")
+        self.features_scroll.pack(fill="both", expand=True, padx=10, pady=(0, 12))
+        self.show_features_placeholder()
 
         right_panel = ctk.CTkFrame(content_frame, corner_radius=10)
         right_panel.pack(side="right", fill="both", expand=True)
 
-        res_title = ctk.CTkLabel(right_panel, text="🤖 Kết quả Dự đoán 3 Mô hình ML", font=ctk.CTkFont(size=15, weight="bold"), text_color="#38bdf8")
-        res_title.pack(anchor="w", padx=15, pady=10)
+        res_title = ctk.CTkLabel(right_panel, text="Kết quả Dự đoán Mô hình ML", font=ctk.CTkFont(size=15, weight="bold"), text_color="#38bdf8")
+        res_title.pack(anchor="w", padx=15, pady=(12, 6))
 
-        self.alert_banner = ctk.CTkFrame(right_panel, fg_color="#374151", corner_radius=8)
-        self.alert_banner.pack(fill="x", padx=15, pady=(0, 15))
+        self.results_scroll = ctk.CTkScrollableFrame(right_panel, fg_color="transparent")
+        self.results_scroll.pack(fill="both", expand=True, padx=10, pady=(0, 12))
+        self.show_results_placeholder()
+
+    def show_features_placeholder(self):
+        for widget in self.features_scroll.winfo_children():
+            widget.destroy()
+        placeholder = ctk.CTkFrame(self.features_scroll, fg_color="#1e293b", corner_radius=8)
+        placeholder.pack(fill="both", expand=True, padx=10, pady=40)
+        lbl = ctk.CTkLabel(
+            placeholder,
+            text="Hãy nhập URL và bấm 'KIỂM TRA URL'\nđể xem chi tiết 18 đặc trưng cấu trúc & bảo mật.",
+            font=ctk.CTkFont(size=13),
+            text_color="#94a3b8",
+            justify="center"
+        )
+        lbl.pack(expand=True, pady=40)
+
+    def show_results_placeholder(self):
+        for widget in self.results_scroll.winfo_children():
+            widget.destroy()
+        
+        self.alert_banner = ctk.CTkFrame(self.results_scroll, fg_color="#1e293b", corner_radius=10)
+        self.alert_banner.pack(fill="x", padx=4, pady=(2, 10))
 
         self.alert_label = ctk.CTkLabel(
-            self.alert_banner, 
-            text="CHƯA KIỂM TRA", 
-            font=ctk.CTkFont(size=18, weight="bold"),
-            text_color="#9ca3af"
+            self.alert_banner,
+            text="CHƯA KIỂM TRA",
+            font=ctk.CTkFont(size=16, weight="bold"),
+            text_color="#94a3b8"
         )
-        self.alert_label.pack(pady=15)
+        self.alert_label.pack(pady=(16, 4))
 
-        self.results_text = ctk.CTkTextbox(right_panel, font=ctk.CTkFont(size=13), activate_scrollbars=True)
-        self.results_text.pack(fill="both", expand=True, padx=15, pady=(0, 15))
-        self.results_text.insert("1.0", "Thông số dự đoán chi tiết của Random Forest, XGBoost và SVM sẽ xuất hiện tại đây.")
+        self.alert_sublabel = ctk.CTkLabel(
+            self.alert_banner,
+            text="Nhập đường link và bấm kiểm tra để xem đánh giá nguy cơ",
+            font=ctk.CTkFont(size=12),
+            text_color="#64748b"
+        )
+        self.alert_sublabel.pack(pady=(0, 16))
+
+        placeholder = ctk.CTkFrame(self.results_scroll, fg_color="#1e293b", corner_radius=8)
+        placeholder.pack(fill="both", expand=True, padx=4, pady=20)
+        lbl = ctk.CTkLabel(
+            placeholder,
+            text="Thông số dự đoán chi tiết của 3 mô hình học máy\nvà danh sách yếu tố rủi ro sẽ hiển thị tại đây.",
+            font=ctk.CTkFont(size=13),
+            text_color="#94a3b8",
+            justify="center"
+        )
+        lbl.pack(expand=True, pady=30)
+
+    def render_features_ui(self, feats, url):
+        for widget in self.features_scroll.winfo_children():
+            widget.destroy()
+
+        # URL Info Card
+        url_card = ctk.CTkFrame(self.features_scroll, fg_color="#0f172a", corner_radius=8, border_width=1, border_color="#334155")
+        url_card.pack(fill="x", padx=4, pady=(2, 8))
+
+        lbl_u_title = ctk.CTkLabel(url_card, text="URL ĐANG PHÂN TÍCH", font=ctk.CTkFont(size=11, weight="bold"), text_color="#64748b")
+        lbl_u_title.pack(anchor="w", padx=12, pady=(8, 2))
+
+        lbl_u_val = ctk.CTkLabel(url_card, text=url, font=ctk.CTkFont(size=12, weight="bold"), text_color="#38bdf8", wraplength=430, justify="left")
+        lbl_u_val.pack(anchor="w", padx=12, pady=(0, 6))
+
+        if feats.get('unshortened_url'):
+            dest_frame = ctk.CTkFrame(url_card, fg_color="#1e293b", corner_radius=6)
+            dest_frame.pack(fill="x", padx=10, pady=(0, 8))
+            lbl_dest_t = ctk.CTkLabel(dest_frame, text="URL Đích giải mã:", font=ctk.CTkFont(size=11), text_color="#94a3b8")
+            lbl_dest_t.pack(side="left", padx=8, pady=4)
+            lbl_dest_v = ctk.CTkLabel(dest_frame, text=feats['unshortened_url'], font=ctk.CTkFont(size=11, weight="bold"), text_color="#34d399", wraplength=290, justify="left")
+            lbl_dest_v.pack(side="left", padx=4, pady=4)
+
+        def add_section_header(title):
+            h_lbl = ctk.CTkLabel(self.features_scroll, text=title.upper(), font=ctk.CTkFont(size=11, weight="bold"), text_color="#64748b")
+            h_lbl.pack(anchor="w", padx=6, pady=(10, 4))
+
+        def add_feature_row(name, val, badge=None, badge_type="neutral"):
+            row = ctk.CTkFrame(self.features_scroll, fg_color="#1e293b", corner_radius=6)
+            row.pack(fill="x", padx=4, pady=2)
+
+            lbl_name = ctk.CTkLabel(row, text=name, font=ctk.CTkFont(size=12), text_color="#cbd5e1")
+            lbl_name.pack(side="left", padx=10, pady=6)
+
+            right_f = ctk.CTkFrame(row, fg_color="transparent")
+            right_f.pack(side="right", padx=10, pady=4)
+
+            if badge:
+                colors = {
+                    "danger": ("#7f1d1d", "#fca5a5"),
+                    "warning": ("#78350f", "#fde68a"),
+                    "success": ("#065f46", "#6ee7b7"),
+                    "info": ("#1e3a8a", "#93c5fd"),
+                    "neutral": ("#334155", "#94a3b8")
+                }
+                bg, fg = colors.get(badge_type, colors["neutral"])
+                b_lbl = ctk.CTkLabel(right_f, text=f" {badge} ", font=ctk.CTkFont(size=11, weight="bold"),
+                                     fg_color=bg, text_color=fg, corner_radius=4)
+                b_lbl.pack(side="right", padx=(6, 0))
+
+            lbl_v = ctk.CTkLabel(right_f, text=str(val), font=ctk.CTkFont(size=12, weight="bold"), text_color="#f8fafc")
+            lbl_v.pack(side="right")
+
+        # Section 1: Cấu trúc & Ký tự URL
+        add_section_header("Cấu trúc & Ký tự URL")
+        add_feature_row("Độ dài URL (Unquoted)", f"{feats['url_length']} ký tự")
+        add_feature_row("Độ dài Host + Path", f"{feats['host_path_length']} ký tự")
+        add_feature_row("Số dấu chấm (.)", feats['count_dots'])
+        add_feature_row("Số gạch ngang (-)", feats['count_hyphens'])
+        add_feature_row("Số chữ số", feats['count_digits'])
+        
+        ratio_badge = "Cảnh báo" if feats['digit_letter_ratio'] >= 0.35 else "Bình thường"
+        ratio_type = "warning" if feats['digit_letter_ratio'] >= 0.35 else "neutral"
+        add_feature_row("Tỷ lệ Số / Chữ cái", feats['digit_letter_ratio'], ratio_badge, ratio_type)
+
+        slash_badge = "Cảnh báo" if feats['abnormal_double_slash'] else "Không"
+        slash_type = "danger" if feats['abnormal_double_slash'] else "neutral"
+        add_feature_row("Dấu '//' bất thường", "Có" if feats['abnormal_double_slash'] else "Không", slash_badge, slash_type)
+
+        at_badge = "Cảnh báo" if feats['has_at_symbol'] else "Không"
+        at_type = "danger" if feats['has_at_symbol'] else "neutral"
+        add_feature_row("Sử dụng ký tự '@'", "Có" if feats['has_at_symbol'] else "Không", at_badge, at_type)
+
+        # Section 2: Tên miền & Kỹ thuật
+        add_section_header("Tên miền & Kỹ thuật")
+        sub_abuse_badge = "Cảnh báo (>3 cấp)" if feats['subdomain_abuse'] else "Bình thường"
+        sub_abuse_type = "danger" if feats['subdomain_abuse'] else "neutral"
+        add_feature_row("Số cấp Sub-domain", feats['subdomain_count'], sub_abuse_badge, sub_abuse_type)
+
+        ip_badge = "Địa chỉ IP" if feats['has_ip'] else "Domain chuẩn"
+        ip_type = "danger" if feats['has_ip'] else "neutral"
+        add_feature_row("Sử dụng IP trực tiếp", "Có" if feats['has_ip'] else "Không", ip_badge, ip_type)
+
+        short_badge = "Rút gọn (Che giấu URL)" if feats['is_shortened'] else "Không"
+        short_type = "warning" if feats['is_shortened'] else "neutral"
+        add_feature_row("Liên kết rút gọn", "Có" if feats['is_shortened'] else "Không", short_badge, short_type)
+
+        official_badge = "Chính chủ Uy tín" if feats['is_official_domain'] else "Thông thường"
+        official_type = "success" if feats['is_official_domain'] else "neutral"
+        add_feature_row("Tên miền chính thức", "Có" if feats['is_official_domain'] else "Không", official_badge, official_type)
+
+        # Section 3: Bảo mật & Phân tích Toán học
+        add_section_header("Bảo mật & Phân tích Toán học")
+        kw_badge = "Có từ khóa" if feats['has_security_keywords'] else "Không"
+        kw_type = "warning" if feats['has_security_keywords'] else "neutral"
+        add_feature_row("Từ khóa bảo mật", f"{feats['security_keyword_count']} từ", kw_badge, kw_type)
+
+        brand_badge = "Giả mạo Brand" if feats['targets_brand'] else "Không"
+        brand_type = "danger" if feats['targets_brand'] else "neutral"
+        add_feature_row("Mạo danh thương hiệu", "Có" if feats['targets_brand'] else "Không", brand_badge, brand_type)
+
+        typo_danger = (feats['brand_min_distance'] <= 2 and feats['is_official_domain'] == 0)
+        typo_badge = "Nguy cơ Typosquatting" if typo_danger else "Bình thường"
+        typo_type = "danger" if typo_danger else "neutral"
+        add_feature_row("Khoảng cách Brand tối thiểu", feats['brand_min_distance'], typo_badge, typo_type)
+
+        entropy_high = (feats['shannon_entropy'] >= 4.5)
+        entropy_badge = "Hỗn loạn cao" if entropy_high else "Bình thường"
+        entropy_type = "warning" if entropy_high else "neutral"
+        add_feature_row("Độ hỗn loạn Entropy", feats['shannon_entropy'], entropy_badge, entropy_type)
+
+    def render_results_ui(self, is_phishing, main_prob, predictions, probabilities, risk_factors):
+        for widget in self.results_scroll.winfo_children():
+            widget.destroy()
+
+        # 1. Main Alert Hero Card
+        if is_phishing:
+            card_bg = "#450a0a"
+            card_border = "#991b1b"
+            title_text = "CẢNH BÁO: PHISHING URL"
+            title_color = "#f87171"
+            sub_text = f"Mức độ rủi ro: {main_prob*100:.1f}% | Khuyến cáo không truy cập hoặc nhập thông tin"
+            sub_color = "#fca5a5"
+            bar_color = "#ef4444"
+        else:
+            card_bg = "#022c22"
+            card_border = "#065f46"
+            title_text = "LIÊN KẾT AN TOÀN"
+            title_color = "#4ade80"
+            sub_text = f"Mức độ tin cậy: {(1-main_prob)*100:.1f}% | Tỷ lệ rủi ro thấp ({main_prob*100:.1f}%)"
+            sub_color = "#86efac"
+            bar_color = "#10b981"
+
+        hero = ctk.CTkFrame(self.results_scroll, fg_color=card_bg, corner_radius=10, border_width=1, border_color=card_border)
+        hero.pack(fill="x", padx=4, pady=(2, 10))
+
+        lbl_hero_t = ctk.CTkLabel(hero, text=title_text, font=ctk.CTkFont(size=17, weight="bold"), text_color=title_color)
+        lbl_hero_t.pack(anchor="w", padx=16, pady=(12, 2))
+
+        lbl_hero_s = ctk.CTkLabel(hero, text=sub_text, font=ctk.CTkFont(size=12), text_color=sub_color)
+        lbl_hero_s.pack(anchor="w", padx=16, pady=(0, 10))
+
+        bar = ctk.CTkProgressBar(hero, height=8, corner_radius=4, fg_color="#1e293b", progress_color=bar_color)
+        bar.pack(fill="x", padx=16, pady=(0, 14))
+        bar.set(min(max(main_prob, 0.02), 1.0) if is_phishing else min(max(1.0 - main_prob, 0.05), 1.0))
+
+        # 2. Section: 3 Machine Learning Models
+        lbl_models_title = ctk.CTkLabel(self.results_scroll, text="DỰ ĐOÁN TỪNG MÔ HÌNH HỌC MÁY", font=ctk.CTkFont(size=11, weight="bold"), text_color="#64748b")
+        lbl_models_title.pack(anchor="w", padx=6, pady=(6, 4))
+
+        model_order = ["Random Forest", "XGBoost", "SVM"]
+        for name in model_order:
+            if name in predictions and predictions[name] is not None:
+                prob = probabilities[name]
+                pred = 1 if prob >= PHISHING_THRESHOLD else 0
+                is_m_phish = (pred == 1)
+
+                m_card = ctk.CTkFrame(self.results_scroll, fg_color="#1e293b", corner_radius=8)
+                m_card.pack(fill="x", padx=4, pady=4)
+
+                top_row = ctk.CTkFrame(m_card, fg_color="transparent")
+                top_row.pack(fill="x", padx=12, pady=(8, 4))
+
+                lbl_m_name = ctk.CTkLabel(top_row, text=name, font=ctk.CTkFont(size=13, weight="bold"), text_color="#f8fafc")
+                lbl_m_name.pack(side="left")
+
+                badge_bg = "#7f1d1d" if is_m_phish else "#065f46"
+                badge_fg = "#fca5a5" if is_m_phish else "#6ee7b7"
+                badge_text = "PHISHING (LỪA ĐẢO)" if is_m_phish else "AN TOÀN"
+                m_badge = ctk.CTkLabel(top_row, text=f" {badge_text} ", font=ctk.CTkFont(size=11, weight="bold"),
+                                       fg_color=badge_bg, text_color=badge_fg, corner_radius=4)
+                m_badge.pack(side="right")
+
+                bot_row = ctk.CTkFrame(m_card, fg_color="transparent")
+                bot_row.pack(fill="x", padx=12, pady=(0, 8))
+
+                lbl_prob = ctk.CTkLabel(bot_row, text=f"Xác suất Phishing: {prob*100:.1f}%", font=ctk.CTkFont(size=11), text_color="#94a3b8")
+                lbl_prob.pack(side="left")
+
+                m_bar = ctk.CTkProgressBar(bot_row, width=140, height=6, corner_radius=3, fg_color="#334155",
+                                           progress_color=("#ef4444" if is_m_phish else "#10b981"))
+                m_bar.pack(side="right", pady=4)
+                m_bar.set(prob)
+
+        # 3. Section: Risk Factors
+        lbl_risk_title = ctk.CTkLabel(self.results_scroll, text="YẾU TỐ RỦI RO PHÁT HIỆN", font=ctk.CTkFont(size=11, weight="bold"), text_color="#64748b")
+        lbl_risk_title.pack(anchor="w", padx=6, pady=(10, 4))
+
+        risk_container = ctk.CTkFrame(self.results_scroll, fg_color="#1e293b", corner_radius=8)
+        risk_container.pack(fill="x", padx=4, pady=(0, 10))
+
+        if risk_factors:
+            for rf in risk_factors:
+                item_f = ctk.CTkFrame(risk_container, fg_color="#261b1b", corner_radius=6, border_width=1, border_color="#571c1c")
+                item_f.pack(fill="x", padx=8, pady=4)
+                lbl_rf = ctk.CTkLabel(item_f, text=rf, font=ctk.CTkFont(size=12), text_color="#fca5a5", justify="left", wraplength=410)
+                lbl_rf.pack(anchor="w", padx=10, pady=6)
+        else:
+            safe_item = ctk.CTkFrame(risk_container, fg_color="#064e3b", corner_radius=6)
+            safe_item.pack(fill="x", padx=8, pady=8)
+            lbl_rf = ctk.CTkLabel(safe_item, text="Không phát hiện yếu tố rủi ro cấu trúc bất thường từ URL này.",
+                                  font=ctk.CTkFont(size=12), text_color="#a7f3d0", justify="left", wraplength=410)
+            lbl_rf.pack(anchor="w", padx=10, pady=6)
 
     def setup_tab_batch(self):
         batch_input_frame = ctk.CTkFrame(self.tab_batch, corner_radius=10)
@@ -495,7 +778,7 @@ class PhishingDetectorApp:
 
         btn_browse = ctk.CTkButton(
             file_container, 
-            text="📁 Chọn Tệp", 
+            text="Chọn Tệp", 
             font=ctk.CTkFont(size=13, weight="bold"),
             fg_color="#4b5563",
             hover_color="#374151",
@@ -506,7 +789,7 @@ class PhishingDetectorApp:
 
         btn_run_batch = ctk.CTkButton(
             file_container, 
-            text="⚡ KIỂM TRA HÀNG LOẠT", 
+            text="KIỂM TRA HÀNG LOẠT", 
             font=ctk.CTkFont(size=14, weight="bold"),
             fg_color="#2563eb",
             hover_color="#1d4ed8",
@@ -537,12 +820,12 @@ class PhishingDetectorApp:
 
         self.card_phish = ctk.CTkFrame(summary_frame, corner_radius=8, fg_color="#991b1b")
         self.card_phish.pack(side="left", fill="both", expand=True, padx=5)
-        self.lbl_card_phish = ctk.CTkLabel(self.card_phish, text="🚨 Phishing: 0", font=ctk.CTkFont(size=14, weight="bold"), text_color="#ffffff")
+        self.lbl_card_phish = ctk.CTkLabel(self.card_phish, text="Phishing: 0", font=ctk.CTkFont(size=14, weight="bold"), text_color="#ffffff")
         self.lbl_card_phish.pack(pady=10)
 
         self.card_safe = ctk.CTkFrame(summary_frame, corner_radius=8, fg_color="#166534")
         self.card_safe.pack(side="left", fill="both", expand=True, padx=(5, 0))
-        self.lbl_card_safe = ctk.CTkLabel(self.card_safe, text="✅ An toàn: 0", font=ctk.CTkFont(size=14, weight="bold"), text_color="#ffffff")
+        self.lbl_card_safe = ctk.CTkLabel(self.card_safe, text="An toàn: 0", font=ctk.CTkFont(size=14, weight="bold"), text_color="#ffffff")
         self.lbl_card_safe.pack(pady=10)
 
         # Results Table Display Frame
@@ -552,12 +835,12 @@ class PhishingDetectorApp:
         tbl_top_bar = ctk.CTkFrame(table_frame, fg_color="transparent")
         tbl_top_bar.pack(fill="x", padx=15, pady=10)
 
-        lbl_tbl_title = ctk.CTkLabel(tbl_top_bar, text="📋 Bảng Kết quả Phân loại Chi tiết", font=ctk.CTkFont(size=15, weight="bold"), text_color="#38bdf8")
+        lbl_tbl_title = ctk.CTkLabel(tbl_top_bar, text="Bảng Kết quả Phân loại Chi tiết", font=ctk.CTkFont(size=15, weight="bold"), text_color="#38bdf8")
         lbl_tbl_title.pack(side="left")
 
         self.btn_export = ctk.CTkButton(
             tbl_top_bar, 
-            text="💾 Xuất Kết Quả File (CSV/Excel)", 
+            text="Xuất Kết Quả File (CSV/Excel)", 
             font=ctk.CTkFont(size=13, weight="bold"),
             fg_color="#16a34a",
             hover_color="#15803d",
@@ -607,39 +890,27 @@ class PhishingDetectorApp:
 
         feats = extract_features(url)
 
-        feat_str = f"=== BẢNG TRÍCH XUẤT ĐẶC TRƯNG URL ===\n"
-        feat_str += f"URL Gốc: {url}\n"
-        if feats.get('unshortened_url'):
-            feat_str += f"🔗 URL Đích (Giải mã Unshorten): {feats['unshortened_url']}\n"
-        feat_str += f"----------------------------------------\n"
-        feat_str += f"1. Độ dài URL (Unquoted)     : {feats['url_length']} ký tự (Host+Path: {feats['host_path_length']})\n"
-        feat_str += f"2. Số lượng Sub-domains       : {feats['subdomain_count']} (Lạm dụng >3: {'CÓ ⚠️' if feats['subdomain_abuse'] else 'Không'})\n"
-        feat_str += f"3. Sử dụng IP trực tiếp      : {'CÓ ⚠️ (Địa chỉ IP)' if feats['has_ip'] else 'Không (Domain chuẩn)'}\n"
-        feat_str += f"4. Vị trí // bất thường      : {'CÓ ⚠️' if feats['abnormal_double_slash'] else 'Không'}\n"
-        feat_str += f"5. Sử dụng ký tự '@'         : {'CÓ ⚠️' if feats['has_at_symbol'] else 'Không'}\n"
-        feat_str += f"6. Liên kết rút gọn          : {'CÓ ⚠️ (Shortener)' if feats['is_shortened'] else 'Không'}\n"
-        feat_str += f"7. Từ khóa bảo mật nhạy cảm  : {feats['security_keyword_count']} từ ({'CÓ ⚠️' if feats['has_security_keywords'] else 'Không'})\n"
-        feat_str += f"8. Mạo danh thương hiệu lớn  : {'CÓ ⚠️ (Brand Spoofing)' if feats['targets_brand'] else 'Không'}\n"
-        feat_str += f"9. Tên miền uy tín chính chủ : {'CÓ ✅ (Official Domain)' if feats['is_official_domain'] else 'Không'}\n"
-        feat_str += f"10. Độ hỗn loạn Entropy     : {feats['shannon_entropy']} ({'Cao ⚠️' if feats['shannon_entropy'] >= 4.5 else 'Bình thường'})\n"
-        feat_str += f"11. K/c Thương hiệu tối thiểu: {feats['brand_min_distance']} ({'Nguy cơ Typosquatting ⚠️' if (feats['brand_min_distance'] <= 2 and feats['is_official_domain'] == 0) else 'Bình thường'})\n"
-        feat_str += f"12. Tỷ lệ Số / Chữ cái      : {feats['digit_letter_ratio']}\n"
-        feat_str += f"----------------------------------------\n"
-        feat_str += f"Số dấu chấm (.): {feats['count_dots']} | Số gạch ngang (-): {feats['count_hyphens']} | Số chữ số: {feats['count_digits']}\n"
-
-        self.features_text.delete("1.0", "end")
-        self.features_text.insert("1.0", feat_str)
-
-        input_df = pd.DataFrame([feats])[FEATURE_COLUMNS]
-
         if not self.models:
-            res_str = "⚠️ CẢNH BÁO: Chưa tìm thấy file mô hình đã huấn luyện trong thư mục 'models/'.\n\nVui lòng chạy notebook trước để huấn luyện và xuất file mô hình (.joblib)."
             if USE_CTK:
+                for widget in self.results_scroll.winfo_children():
+                    widget.destroy()
+                err_box = ctk.CTkFrame(self.results_scroll, fg_color="#78350f", corner_radius=8)
+                err_box.pack(fill="x", padx=4, pady=10)
+                lbl_err = ctk.CTkLabel(
+                    err_box, 
+                    text="CẢNH BÁO: Chưa tìm thấy file mô hình đã huấn luyện trong thư mục 'models/'.\nVui lòng huấn luyện và xuất file mô hình (.joblib).", 
+                    font=ctk.CTkFont(size=12, weight="bold"), 
+                    text_color="#fef3c7", 
+                    justify="left"
+                )
+                lbl_err.pack(padx=12, pady=12)
+            else:
+                res_str = "CẢNH BÁO: Chưa tìm thấy file mô hình đã huấn luyện trong thư mục 'models/'.\nVui lòng huấn luyện và xuất file mô hình (.joblib)."
                 self.results_text.delete("1.0", "end")
                 self.results_text.insert("1.0", res_str)
-                self.alert_label.configure(text="CHƯA HUẤN LUYỆN MÔ HÌNH", text_color="#f59e0b")
-                self.alert_banner.configure(fg_color="#78350f")
             return
+
+        input_df = pd.DataFrame([feats])[FEATURE_COLUMNS]
 
         predictions = {}
         probabilities = {}
@@ -663,7 +934,7 @@ class PhishingDetectorApp:
                 predictions[name] = None
                 probabilities[name] = 0.0
 
-        # Mô hình quyết định chính: Random Forest (Accuracy 83.60% cao nhất)
+        # Mô hình quyết định chính
         rf_pred = predictions.get("Random Forest")
         rf_prob = probabilities.get("Random Forest", 0.0)
 
@@ -680,46 +951,50 @@ class PhishingDetectorApp:
             is_phishing = False
             main_prob = min(main_prob, 0.05)
 
-        if USE_CTK:
-            if is_phishing:
-                self.alert_label.configure(text=f"🚨 CẢNH BÁO: PHISHING URL (Random Forest: {main_prob*100:.1f}% Rủi ro)", text_color="#ffffff")
-                self.alert_banner.configure(fg_color="#dc2626")
-            else:
-                self.alert_label.configure(text=f"✅ LIÊN KẾT AN TOÀN (Random Forest: {(1-main_prob)*100:.1f}% Tin cậy)", text_color="#ffffff")
-                self.alert_banner.configure(fg_color="#16a34a")
+        # Cảnh báo tăng cường đối với URL rút gọn
+        if feats['is_shortened']:
+            if feats['has_security_keywords'] or feats['targets_brand']:
+                is_phishing = True
+                main_prob = max(main_prob, 0.65)
+            elif not feats.get('unshortened_url'):
+                main_prob = max(main_prob, 0.40)
+                if main_prob >= PHISHING_THRESHOLD:
+                    is_phishing = True
 
-        res_str = "=== KẾT QUẢ ĐÁNH GIÁ 3 MÔ HÌNH ===\n"
-        res_str += "⭐ (Mô hình Random Forest - Accuracy 84.64% - làm căn cứ quyết định chính)\n\n"
-        for name in ["Random Forest", "XGBoost", "SVM"]:
-            if name in predictions and predictions[name] is not None:
-                prob = probabilities[name]
-                pred = 1 if prob >= PHISHING_THRESHOLD else 0
-                status = "🔴 PHISHING (Lừa đảo)" if pred == 1 else "🟢 BENIGN (An toàn)"
-                tag = " ⭐ [Mô hình chính]" if name == "Random Forest" else ""
-                res_str += f"► Mô hình {name}{tag}:\n"
-                res_str += f"   - Dự đoán : {status}\n"
-                res_str += f"   - Tỷ lệ Phishing: {prob*100:.2f}%\n\n"
-
-        res_str += "----------------------------------------\n"
-        res_str += "📌 ĐÁNH GIÁ YẾU TỐ RỦI RO PHÁT HIỆN:\n"
         risk_factors = []
         if feats.get('unshortened_url'):
-            risk_factors.append(f"- 🔗 Đã giải mã Link Rút gọn thành URL Đích: '{feats['unshortened_url']}'.")
-        if feats['has_ip']: risk_factors.append("- URL sử dụng IP trực tiếp thay vì tên miền chuẩn.")
-        if feats['subdomain_abuse']: risk_factors.append("- URL chứa quá nhiều Sub-domains (> 3 cấp).")
-        if feats['is_shortened']: risk_factors.append("- Sử dụng dịch vụ rút gọn liên kết nhằm che giấu đích đến.")
-        if feats['targets_brand']: risk_factors.append("- Phát hiện dấu hiệu giả mạo thương hiệu lớn.")
-        if feats['has_security_keywords']: risk_factors.append("- Chứa các từ khóa nhạy cảm liên quan đến tài khoản/bảo mật.")
-        if feats['has_at_symbol']: risk_factors.append("- Sử dụng ký tự '@' để đánh lừa trình duyệt.")
-        if feats['abnormal_double_slash']: risk_factors.append("- Chứa dấu '//' tại vị trí bất thường.")
+            risk_factors.append(f"Đã giải mã liên kết rút gọn thành URL Đích: '{feats['unshortened_url']}'.")
+            risk_factors.append("Sử dụng dịch vụ rút gọn liên kết nhằm che giấu đích đến ban đầu.")
+        elif feats['is_shortened']:
+            risk_factors.append("Sử dụng dịch vụ rút gọn liên kết (không thể giải mã URL đích hoặc che giấu chuyển hướng). Cần thận trọng cao độ!")
+            if feats['has_security_keywords'] or feats['targets_brand']:
+                risk_factors.append("CẢNH BÁO NGUY HIỂM: Link rút gọn có chứa từ khóa bảo mật hoặc tên thương hiệu nghi vấn lừa đảo!")
 
-        if risk_factors:
-            res_str += "\n".join(risk_factors)
+        if feats['has_ip']: risk_factors.append("URL sử dụng IP trực tiếp thay vì tên miền chuẩn.")
+        if feats['subdomain_abuse']: risk_factors.append("URL chứa quá nhiều Sub-domains (> 3 cấp).")
+        if feats['targets_brand']: risk_factors.append("Phát hiện dấu hiệu giả mạo thương hiệu lớn.")
+        if feats['has_security_keywords']: risk_factors.append("Chứa các từ khóa nhạy cảm liên quan đến tài khoản/bảo mật.")
+        if feats['has_at_symbol']: risk_factors.append("Sử dụng ký tự '@' để đánh lừa trình duyệt.")
+        if feats['abnormal_double_slash']: risk_factors.append("Chứa dấu '//' tại vị trí bất thường sau giao thức.")
+
+        if USE_CTK:
+            self.render_features_ui(feats, url)
+            self.render_results_ui(is_phishing, main_prob, predictions, probabilities, risk_factors)
         else:
-            res_str += "- Không phát hiện yếu tố rủi ro bất thường cấu trúc từ URL này."
+            feat_str = f"=== BẢNG TRÍCH XUẤT ĐẶC TRƯNG URL ===\nURL Gốc: {url}\n"
+            if feats.get('unshortened_url'):
+                feat_str += f"URL Đích: {feats['unshortened_url']}\n"
+            for col in FEATURE_COLUMNS:
+                feat_str += f"- {col}: {feats.get(col, '')}\n"
+            self.features_text.delete("1.0", "end")
+            self.features_text.insert("1.0", feat_str)
 
-        self.results_text.delete("1.0", "end")
-        self.results_text.insert("1.0", res_str)
+            res_str = f"=== KẾT QUẢ ĐÁNH GIÁ ===\nKết luận: {'PHISHING' if is_phishing else 'BENIGN'}\nTỷ lệ rủi ro: {main_prob*100:.1f}%\n"
+            for name in ["Random Forest", "XGBoost", "SVM"]:
+                if name in predictions and predictions[name] is not None:
+                    res_str += f"- {name}: {'PHISHING' if predictions[name] == 1 else 'BENIGN'} ({probabilities[name]*100:.2f}%)\n"
+            self.results_text.delete("1.0", "end")
+            self.results_text.insert("1.0", res_str)
 
     # --- BATCH PREDICTION LOGIC ---
     def browse_batch_file(self):
@@ -854,21 +1129,31 @@ class PhishingDetectorApp:
                     is_phish = False
                     main_prob = min(main_prob, 0.05)
 
+                # Heuristic tăng cường cho URL rút gọn
+                if feats['is_shortened']:
+                    if feats['has_security_keywords'] or feats['targets_brand']:
+                        is_phish = True
+                        main_prob = max(main_prob, 0.65)
+                    elif not feats.get('unshortened_url'):
+                        main_prob = max(main_prob, 0.40)
+                        if main_prob >= PHISHING_THRESHOLD:
+                            is_phish = True
+
                 if is_phish:
                     phish_count += 1
-                    status_str = "🔴 PHISHING (Lừa đảo)"
+                    status_str = "PHISHING (Lừa đảo)"
                 else:
                     safe_count += 1
-                    status_str = "🟢 BENIGN (An toàn)"
+                    status_str = "BENIGN (An toàn)"
 
                 results.append({
                     "STT": idx + 1,
                     "URL": u_str,
-                    "Kết luận (RF Main)": status_str,
-                    "Rủi ro Phishing (RF %)": f"{main_prob*100:.2f}%",
-                    "RF Prob (%)": f"{p_rf*100:.1f}%",
-                    "XGB Prob (%)": f"{p_xgb*100:.1f}%",
-                    "SVM Prob (%)": f"{p_svm*100:.1f}%"
+                    "Kết luận": status_str,
+                    "Tỷ lệ Phishing (%)": f"{main_prob*100:.2f}%",
+                    "Random Forest (%)": f"{p_rf*100:.1f}%",
+                    "XGBoost (%)": f"{p_xgb*100:.1f}%",
+                    "SVM (%)": f"{p_svm*100:.1f}%"
                 })
 
             self.progressbar.set(1.0)
@@ -876,16 +1161,16 @@ class PhishingDetectorApp:
 
             # Cập nhật GUI kết quả
             self.lbl_card_total.configure(text=f"Tổng URL: {len(results):,}")
-            self.lbl_card_phish.configure(text=f"🚨 Phishing: {phish_count:,}")
-            self.lbl_card_safe.configure(text=f"✅ An toàn: {safe_count:,}")
+            self.lbl_card_phish.configure(text=f"Phishing: {phish_count:,}")
+            self.lbl_card_safe.configure(text=f"An toàn: {safe_count:,}")
 
             PREVIEW_LIMIT = 1000
             res_tbl_str = f"=== BẢNG TỔNG HỢP DỰ ĐOÁN HÀNG LOẠT ({len(results):,} URLs) ===\n"
             res_tbl_str += f"Tỷ lệ phát hiện: Phishing (Lừa đảo) = {phish_count:,} | Benign (An toàn) = {safe_count:,}\n"
             res_tbl_str += "="*75 + "\n"
             if len(results) > PREVIEW_LIMIT:
-                res_tbl_str += f"📌 Ghi chú: Đã xử lý thành công {len(results):,} URLs. Đang hiển thị xem trước {PREVIEW_LIMIT:,} dòng đầu tiên trên màn hình để ứng dụng hoạt động siêu mượt.\n"
-                res_tbl_str += f"📌 Bấm nút 'Xuất Kết Quả File (CSV/Excel)' phía trên để lưu đầy đủ {len(results):,} dòng kết quả.\n"
+                res_tbl_str += f"Ghi chú: Đã xử lý thành công {len(results):,} URLs. Đang hiển thị xem trước {PREVIEW_LIMIT:,} dòng đầu tiên trên màn hình để ứng dụng hoạt động siêu mượt.\n"
+                res_tbl_str += f"Bấm nút 'Xuất Kết Quả File (CSV/Excel)' phía trên để lưu đầy đủ {len(results):,} dòng kết quả.\n"
             res_tbl_str += "="*75 + "\n\n"
 
             for r in results[:PREVIEW_LIMIT]:
@@ -895,7 +1180,7 @@ class PhishingDetectorApp:
             self.batch_textbox.insert("1.0", res_tbl_str)
             self.btn_export.configure(state="normal")
 
-            self.batch_status_lbl.configure(text=f"✓ Xử lý hoàn tất {len(results):,} URLs!", text_color="#22c55e")
+            self.batch_status_lbl.configure(text=f"Xử lý hoàn tất {len(results):,} URLs!", text_color="#22c55e")
             messagebox.showinfo("Thành công", f"Đã hoàn tất phân loại {len(results):,} URLs!\n- Phishing (Lừa đảo): {phish_count:,}\n- Benign (An toàn): {safe_count:,}\n\nBấm 'Xuất Kết Quả File' để lưu toàn bộ dữ liệu.")
 
         except ImportError as imp_err:
@@ -923,7 +1208,7 @@ class PhishingDetectorApp:
 
     def _export_thread(self, file_path):
         try:
-            self.btn_export.configure(state="disabled", text="⏳ Đang xuất tệp...")
+            self.btn_export.configure(state="disabled", text="Đang xuất tệp...")
             self.batch_status_lbl.configure(text=f"Đang xuất {len(self.batch_df_result):,} dòng ra {os.path.basename(file_path)}...", text_color="#60a5fa")
             
             ext = os.path.splitext(file_path)[1].lower()
@@ -932,13 +1217,13 @@ class PhishingDetectorApp:
             elif ext in ['.xlsx', '.xls']:
                 self.batch_df_result.to_excel(file_path, index=False)
 
-            self.batch_status_lbl.configure(text=f"✓ Đã xuất thành công {len(self.batch_df_result):,} dòng!", text_color="#22c55e")
+            self.batch_status_lbl.configure(text=f"Đã xuất thành công {len(self.batch_df_result):,} dòng!", text_color="#22c55e")
             messagebox.showinfo("Thành công", f"Đã xuất thành công {len(self.batch_df_result):,} dòng ra tệp:\n{file_path}")
         except Exception as e:
             self.batch_status_lbl.configure(text=f"Lỗi xuất tệp: {e}", text_color="#ef4444")
             messagebox.showerror("Lỗi", f"Không thể xuất tệp: {e}")
         finally:
-            self.btn_export.configure(state="normal", text="💾 Xuất Kết Quả File (CSV/Excel)")
+            self.btn_export.configure(state="normal", text="Xuất Kết Quả File (CSV/Excel)")
 
 def main():
     if USE_CTK:
