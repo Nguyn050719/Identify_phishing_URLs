@@ -32,3 +32,11 @@ models/*.joblib
 scratch/
 .tld_cache/
 data/processed/.tld_cache/
+
+# Bộ dữ liệu PhishVN gốc (tải từ Mendeley, chỉ cần file đã chuyển đổi vn_phishvn.csv)
+data/raw/vn/PhishVN*
+data/raw/vn/phishvn_v*/
+
+# File ghi chú nội bộ cho AI (không đẩy lên GitHub)
+CLAUDE.md
+CHANGELOG_AI.md

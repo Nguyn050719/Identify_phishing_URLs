@@ -9,7 +9,7 @@
 
 Trong bối cảnh an ninh mạng ngày càng phức tạp, các đường liên kết lừa đảo (**Phishing URLs**) là phương thức hàng đầu được kẻ tấn công sử dụng để đánh cắp thông tin tài khoản, mật khẩu và dữ liệu nhạy cảm của người dùng.
 
-Dự án xây dựng một **Hệ thống Phân loại Phishing URL tự động dựa trên Học máy (Machine Learning)** với bộ dữ liệu gần **550,000 liên kết**. Hệ thống sử dụng 3 thuật toán phổ biến là **Random Forest**, **XGBoost** và **Support Vector Machine (SVM)** kết hợp cùng quy tắc trích xuất **18 đặc trưng cấu trúc & toán học URL** và bộ lọc **Tên miền Chính chủ Uy tín (Official Domain Whitelist)**.
+Dự án xây dựng một **Hệ thống Phân loại Phishing URL tự động dựa trên Học máy (Machine Learning)** với **526,182 URL** (507,189 URL từ dataset gốc + 18,993 URL Việt Nam từ bộ PhishVN). Hệ thống sử dụng **Random Forest**, **XGBoost** (trên **18 đặc trưng cấu trúc & toán học URL**), **Support Vector Machine (LinearSVC trên TF-IDF n-gram của chuỗi URL)** và mô hình chính **Hybrid** (stacking 18 đặc trưng + xác suất SVM), kết hợp bộ lọc **Tên miền Chính chủ Uy tín (Official Domain Whitelist)**, bao gồm khoảng 60 tên miền chính chủ của Việt Nam (ngân hàng, ví điện tử, thương mại điện tử, báo chí…).
 
 ---
 
@@ -17,12 +17,13 @@ Dự án xây dựng một **Hệ thống Phân loại Phishing URL tự động
 
 1. **🔍 Kiểm tra URL Đơn lẻ:**
    - Phân tích trực quan 18 nhóm đặc trưng kỹ thuật và toán học của URL thời gian thực.
-   - Kết hợp vote đồng thuận xác suất từ 3 thuật toán ML và hiển thị mức độ rủi ro kèm màu sắc trực quan (Đỏ: Phishing / Xanh: An toàn).
+   - Hiển thị xác suất của 4 mô hình (RF, XGBoost, SVM, Hybrid); kết luận cuối cùng theo mô hình **Hybrid** với ngưỡng tối ưu chọn trên tập validation (Đỏ: Phishing / Xanh: An toàn).
+   - Tự động chuẩn hóa URL (bỏ `http(s)://`) để khớp định dạng dữ liệu huấn luyện.
 
 
 2. **Kiểm tra Hàng loạt từ File CSV / Excel :**
    - Tải lên tệp CSV hoặc Excel (`.csv`, `.xlsx`, `.xls`) chứa danh sách URL (gồm 1 cột URL).
-   - **Thuật toán Xử lý Lô Vector hóa (Vectorized Batch Processing):** Đạt tốc độ cực nhanh, phân loại **1,000 URLs chỉ trong 2 giây** và hỗ trợ các tệp dữ liệu lớn (**300,000+ dòng**).
+   - **Thuật toán Xử lý Lô Vector hóa (Vectorized Batch Processing):** Đạt tốc độ cực nhanh, phân loại **1,000 URLs trong khoảng 0.5 giây** (đo phần trích xuất đặc trưng + mô hình, chưa tính thời gian giải mã link rút gọn qua mạng) và hỗ trợ các tệp dữ liệu lớn (**300,000+ dòng**).
    - Bấm nút xuất báo cáo chi tiết ra file CSV hoặc Excel.
 
 ---
@@ -52,15 +53,36 @@ Dự án xây dựng một **Hệ thống Phân loại Phishing URL tự động
 
 ---
 
-## Kết quả Đánh giá Mô hình Học máy (18 Đặc trưng & Cân bằng Trọng số)
+## Kết quả Đánh giá Mô hình Học máy
 
-Các mô hình được huấn luyện và đánh giá trên bộ dữ liệu **549,346 URLs** (phân chia Train/Test: 80/20 với 109,870 mẫu test):
+**Dữ liệu & quy trình đánh giá:**
+- Dataset gốc `phishing_site_urls.csv` (549,346 dòng): chuẩn hóa URL, loại **42,157 dòng trùng lặp / mâu thuẫn nhãn** → **507,189 URL**.
+- Bổ sung **18,993 URL Việt Nam** từ bộ [PhishVN v3.1.0](https://data.mendeley.com/datasets/b97hxbxtpd) (tier gold + silver: 2,583 phishing từ NCSC Tín Nhiệm Mạng, 16,410 an toàn) → tổng **526,182 URL**.
+- Chia Train / Validation / Test = **70 / 10 / 20 theo tên miền** (`GroupShuffleSplit`): tên miền ở tập test **không xuất hiện** khi huấn luyện → đo khả năng phát hiện trang phishing *mới*, tránh mô hình "học thuộc" tên miền.
+- Ngưỡng phân loại của từng mô hình được chọn trên tập validation (tối đa F1), lưu trong `models/model_meta.json`.
 
-| Thuật toán Học máy | Accuracy | Precision | Recall (Độ nhạy) | F1-Score | ROC-AUC | Bắt trúng Phishing (TP) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| ⭐ **Random Forest** *(Mô hình chính)* | **84.64%** | **70.70%** | **78.68%** | **74.48%** | **91.80%** | **24,616** |
-| ⚡ **XGBoost** | **83.82%** | **68.96%** | **78.50%** | **73.42%** | **91.18%** | **24,560** |
-| 📈 **Support Vector Machine (SVM)** | **78.46%** | **74.72%** | **36.81%** | **49.32%** | **78.87%** | **11,516** |
+Kết quả trên **94,810 URL test** (`reports/csv/model_results.csv`):
+
+| Mô hình | Đầu vào | Ngưỡng | Accuracy | Precision | Recall | F1-Score | ROC-AUC |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| ⭐ **Hybrid** *(mô hình chính)* | 18 đặc trưng + xác suất SVM | 0.78 | **96.93%** | **94.96%** | **92.30%** | **93.61%** | **99.15%** |
+| 📈 **SVM** (LinearSVC) | TF-IDF n-gram ký tự & từ của URL | 0.41 | 95.76% | 91.53% | 91.02% | 91.27% | 98.54% |
+| ⚡ **XGBoost** | 18 đặc trưng | 0.65 | 88.34% | 77.86% | 72.85% | 75.27% | 92.01% |
+| 🌲 **Random Forest** | 18 đặc trưng | 0.63 | 88.67% | 81.47% | 69.26% | 74.87% | 91.63% |
+
+Kết quả riêng trên **4,229 URL Việt Nam** của tập test (`reports/csv/model_results_vn.csv`):
+
+| Mô hình | Accuracy | Precision | Recall | F1-Score | ROC-AUC |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| ⭐ **Hybrid** | **93.62%** | **76.91%** | 78.70% | **77.80%** | **96.58%** |
+| 📈 **SVM** | 90.85% | 62.86% | **87.02%** | 72.99% | 95.15% |
+| ⚡ **XGBoost** | 90.71% | 72.32% | 56.07% | 63.17% | 90.32% |
+| 🌲 **Random Forest** | 90.21% | 68.02% | 58.74% | 63.04% | 90.64% |
+
+> **Ghi chú:**
+> - Bổ sung dữ liệu Việt Nam giúp F1 của Hybrid trên URL Việt Nam tăng từ **44.91% lên 77.80%** (báo nhầm giảm từ 1,167 xuống 142), so sánh trên cùng tập test.
+> - Phiên bản đầu tiên (RF Acc 84.64% / F1 74.48%) bị lỗi **lệch dòng giữa đặc trưng và nhãn** trong `features_extracted.csv` và đánh giá trên tập có URL trùng lặp. Lỗi đã được sửa trong `train_models.py`.
+> - Đã thử thêm tier bronze của PhishVN nhưng kết quả trên URL Việt Nam kém hơn, nên không dùng (chi tiết trong `data/raw/vn/README.md`).
 
 ---
 
@@ -71,21 +93,27 @@ Identify_phishing_URLs/
 ├── .gitignore                 # Bỏ qua bytecode __pycache__ và venv
 ├── README.md                  # Tài liệu hướng dẫn đồ án
 ├── requirements.txt           # Danh sách các thư viện cần thiết
-├── gui_app.py                 # Ứng dụng Desktop GUI độc lập 100%
+├── gui_app.py                 # Ứng dụng Desktop GUI
+├── url_features.py            # Chuẩn hóa URL + trích xuất 18 đặc trưng (dùng chung GUI & train)
+├── phishing_model.py          # Nạp mô hình & dự đoán xác suất (PhishingPredictor)
+├── train_models.py            # Pipeline huấn luyện & đánh giá 4 mô hình
+├── scripts/
+│   └── prepare_phishvn.py     # Chuyển bộ PhishVN về định dạng URL,Label
 ├── data/
-│   ├── raw/                   # phishing_site_urls.csv (Dataset gốc)
-│   ├── processed/             # features_extracted.csv (Dataset 15 đặc trưng)
-│   ├── url_dataset_1000.xlsx  # File mẫu kiểm thử 1,000 URLs
-│   └── url_dataset_300000_row.csv # File mẫu kiểm thử 300,000 URLs
+│   ├── raw/
+│   │   ├── phishing_site_urls.csv # Dataset gốc
+│   │   └── vn/                # Dữ liệu URL Việt Nam bổ sung (vn_phishvn.csv, README.md)
+│   └── processed/             # features_extracted.csv (18 đặc trưng + tên miền + nguồn + split)
 ├── models/                    # Bộ mô hình học máy đã huấn luyện (.joblib)
 │   ├── random_forest.joblib
 │   ├── xgboost.joblib
-│   ├── support_vector_machine_svm.joblib
-│   └── scaler.joblib
+│   ├── svm_tfidf.joblib       # Pipeline TF-IDF + LinearSVC
+│   ├── hybrid_xgboost.joblib  # Mô hình chính
+│   └── model_meta.json        # Ngưỡng & metrics
 ├── notebooks/                 # Jupyter Notebook báo cáo thuyết minh & huấn luyện mô hình
 │   └── model_training.ipynb
 ├── reports/
-│   ├── csv/                   # Thư mục lưu tệp CSV báo cáo xuất ra
+│   ├── csv/                   # model_results.csv, model_results_vn.csv
 │   └── figures/               # 6 Biểu đồ trực quan hóa báo cáo đồ án
 │       ├── label_distribution.png
 │       ├── feature_correlation_heatmap.png
@@ -120,12 +148,27 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Khởi chạy Ứng dụng Desktop App GUI
+### 3. Huấn luyện lại mô hình (khoảng 15-25 phút)
+```bash
+# (Tùy chọn) chuẩn bị dữ liệu Việt Nam: giải nén PhishVN vào data/raw/vn/phishvn_v3.1.0/ rồi chạy
+python scripts/prepare_phishvn.py
+
+python train_models.py
+```
+
+### 4. Khởi chạy Ứng dụng Desktop App GUI
 ```bash
 python gui_app.py
 ```
 
-### 4. Mở Jupyter Notebook để xem Báo cáo & Đồ họa
+### 5. Mở Jupyter Notebook để xem Báo cáo & Đồ họa
 ```bash
 jupyter notebook notebooks/model_training.ipynb
 ```
+
+---
+
+## Nguồn dữ liệu
+
+- **Phishing Site URLs** (Kaggle): `data/raw/phishing_site_urls.csv`.
+- **PhishVN v3.1.0**: A Time-Stamped Vietnamese URL Phishing Dataset, Mendeley Data, DOI [10.17632/b97hxbxtpd.4](https://doi.org/10.17632/b97hxbxtpd.4), giấy phép CC BY 4.0. Nguồn gốc dữ liệu: NCSC "Tín Nhiệm Mạng" và danh sách Tranco.

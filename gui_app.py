@@ -24,344 +24,19 @@ try:
 except ImportError:
     USE_CTK = False
 
-# Danh sách tên miền chính thức uy tín
-OFFICIAL_LEGITIMATE_DOMAINS = {
-    'google.com', 'google.co.vi', 'google.com.vn', 'google.co.uk', 'google.fr', 'google.de',
-    'microsoft.com', 'apple.com', 'amazon.com', 'facebook.com', 'github.com',
-    'youtube.com', 'wikipedia.org', 'cloudflare.com', 'bing.com', 'yahoo.com',
-    'office.com', 'live.com', 'outlook.com', 'linkedin.com', 'twitter.com', 'instagram.com',
-    'chinhphu.vn'
+from url_features import (
+    OFFICIAL_LEGITIMATE_DOMAINS, SHORTENING_SERVICES, SECURITY_KEYWORDS, TARGETED_BRANDS,
+    FEATURE_COLUMNS, extract_features, unshorten_url, normalize_url
+)
+from phishing_model import PhishingPredictor, MODEL_ORDER
+
+MODEL_DISPLAY_NAMES = {
+    "Random Forest": "Random Forest",
+    "XGBoost": "XGBoost",
+    "SVM": "SVM (TF-IDF chuỗi URL)",
+    "Hybrid": "Hybrid (18 đặc trưng + SVM) - Mô hình chính",
 }
 
-# Danh sách dịch vụ rút gọn URL (Hơn 190+ dịch vụ phổ biến tại Việt Nam & Quốc tế)
-SHORTENING_SERVICES = {
-    # --- Dịch vụ rút gọn phổ biến tại Việt Nam & Đông Nam Á ---
-    'bom.so', 'bom.to', 'sum.vn', 'shorten.asia', 'tinyurl.vn',
-    'rutgon.me', 'rutgon.vn', 'rutgonlink.vn', 'rutgonlink.com', 'linkrutgon.com',
-    'vnshort.com', 'vnshort.vn', 'vnshort.net', 'vn.short.gy',
-    'bitly.vn', 'bitly.com.vn', 's.id', 'urlvn.net', '1shorten.com',
-    'link1s.com', 'link1s.net', 'link1s.io', 'layma.net', 'laylink.net',
-    'yeumoney.com', 'traffic1s.com', 'trafficuser.net', 'megaurl.in', 'megaurl.mobi',
-    '123link.co', '123link.vip', '123link.io', '123link.pw', '123link.pro',
-    'ouo.io', 'ouo.press', 'mshare.xyz', 'licklink.net', 'mmo1s.com',
-    'shorturl.asia',
-
-    # --- Dịch vụ rút gọn quốc tế lớn & phổ biến ---
-    'bit.ly', 'bitly.com', 'j.mp', 'tinyurl.com', 'tiny.cc', 'tiny.one',
-    'tiny.pl', 'tny.im', 'tiny-url.info', 't.co', 'goo.gl', 'ow.ly',
-    'is.gd', 'v.gd', 'buff.ly', 'rebrand.ly', 'rebrandly.com',
-    'cutt.ly', 'cutt.us', 'cutt.top', 'rb.gy', 't.ly', 'shorturl.at',
-    'shorturl.ac', 'shorturl.ca', 'shorturl24.com', 'shorturl.space',
-    'bl.ink', 'b.link', 'short.io', 'shortcm.li', 'short.gy', 'clck.ru',
-    'adf.ly', 'adfoc.us', 'bit.do', 'po.st', 'bc.vc', 'u.to',
-    'snipurl.com', 'snipr.com', 'snip.ly', 'sn.im', 'snip.li',
-    'su.pr', 'twurl.nl', 'cli.gs', 'yfrog.com', 'migre.me', 'ff.im',
-    'url4.eu', 'twit.ac', 'short.to', 'budurl.com', 'ping.fm', 'post.ly',
-    'just.as', 'bkite.com', 'fic.kr', 'loopt.us', 'to.ly', 'rayurl.com',
-    'sharein.com', 'link.zip.net', 'ity.im', 'q.gs', 'twitthis.com',
-    'buzurl.com', 'gg.gg', 'soo.gd', 'qr.net', 'qr.ae', 'trib.al',
-    'lnkd.in', 'fb.me', 'wp.me', 'git.io', 'dlvr.it', 'tr.im',
-    'chilp.it', 'ur1.ca', 'cur.lv', 'sh.st', 'festyy.com', 'destyy.com',
-    'shrtco.de', '9qr.de', 'shiny.link', 'zpr.io', 'vzturl.com',
-    'dft.ba', 'doiop.com', '2.gp', '2.ht', '0rz.tw', 'vurl.com',
-    'urlzs.com', '1url.com', 'kutt.it', 'dub.co', 'dub.sh', 'rotf.lol',
-    'freeurlshortener.net', 'short.am', 'shrinke.me', 'gplinks.co',
-    'gplinks.in', 'droplink.co', 'exe.io', 'exey.io', 'fc.lc',
-    'clicksfly.com', 'za.gl', 'za.uy', 'hyperurl.co', 'x.co', 'me2.do',
-    'vo.la', 'surli.cc', 'prettylinks.com', '1drv.ms', 'shortenworld.com',
-    'cutl.in', 'cutp.in', 'surl.li', 'shrunk.xyz', 'cleanuri.com',
-    'han.gl', 'urlr.me', 'shortl.ink', 'shlink.io', 'chl.li',
-    'clk.im', 'clk.ink', 'clk.press', 'clk.sh', 'zi.ma', 'short.link',
-    'tiny.ie', 'v.ht', 'tny.sh', 'minurl.com', 'fur.ly', 'x.gd',
-    'shorten.me', 'purl.org', 'urlgeni.us', 'shorturl.com', 'shortnr.com',
-    'shorturl.to', 'slink.bid', 'shortenurl.com', 'qr.link', 'me-qr.com'
-}
-
-# Từ khóa nhạy cảm
-SECURITY_KEYWORDS = [
-    'login', 'secure', 'verify', 'account', 'update', 'banking', 
-    'signin', 'credential', 'confirm', 'password', 'webscr', 'cmd',
-    'security', 'authentication', 'verification', 'wallet', 'admin'
-]
-
-# Thương hiệu lớn hay bị giả mạo
-TARGETED_BRANDS = [
-    'paypal', 'google', 'apple', 'microsoft', 'amazon', 'facebook',
-    'netflix', 'skype', 'chase', 'bankofamerica', 'wellsfargo', 'ebay',
-    'yahoo', 'instagram', 'linkedin', 'whatsapp', 'twitter', 'dropbox',
-    'steam', 'adobe', 'binance', 'coinbase', 'blockchain', 'roblox'
-]
-
-FEATURE_COLUMNS = [
-    'url_length',
-    'host_path_length',
-    'subdomain_count',
-    'subdomain_abuse',
-    'has_ip',
-    'abnormal_double_slash',
-    'has_at_symbol',
-    'is_shortened',
-    'has_security_keywords',
-    'security_keyword_count',
-    'targets_brand',
-    'is_official_domain',
-    'count_dots',
-    'count_hyphens',
-    'count_digits',
-    'shannon_entropy',
-    'brand_min_distance',
-    'digit_letter_ratio'
-]
-
-# Ngưỡng phân loại Phishing (Hạ từ 0.50 xuống 0.35 để tối ưu Recall, giảm bỏ sót URL lừa đảo)
-PHISHING_THRESHOLD = 0.35
-
-def calculate_shannon_entropy(url_str):
-    if not url_str:
-        return 0.0
-    length = len(url_str)
-    counts = Counter(url_str)
-    entropy = -sum((count / length) * math.log2(count / length) for count in counts.values())
-    return round(entropy, 4)
-
-def calculate_min_brand_distance(domain_name):
-    if not domain_name:
-        return 99
-    d_lower = str(domain_name).lower()
-    return min(Levenshtein.distance(d_lower, brand) for brand in TARGETED_BRANDS)
-
-def calculate_digit_letter_ratio(url_str, count_digits=None):
-    if not url_str:
-        return 0.0
-    if count_digits is None:
-        count_digits = sum(c.isdigit() for c in url_str)
-    letters = sum(c.isalpha() for c in url_str)
-    return round(float(count_digits / (letters + 1.0)), 4)
-
-def is_ip_address(hostname):
-    if not hostname:
-        return 0
-    ipv4_pattern = r'^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$'
-    if re.match(ipv4_pattern, hostname):
-        return 1
-    if re.match(r'^0x[0-9a-fA-F]+', hostname) or re.match(r'^[0-9]+$', hostname):
-        return 1
-    return 0
-
-def unshorten_single(url, timeout=2.5):
-    if not isinstance(url, str) or not url.strip():
-        return url, False
-    url_str = url.strip()
-    url_lower = url_str.lower()
-    
-    url_for_parse = url_str if (url_lower.startswith('http://') or url_lower.startswith('https://')) else 'http://' + url_str
-    try:
-        parsed = urllib.parse.urlparse(url_for_parse)
-        path = parsed.path
-        hostname = (parsed.netloc or "").split(':')[0].lower()
-        ext = tldextract.extract(url_for_parse)
-        registered_domain = getattr(ext, 'top_domain_under_public_suffix', getattr(ext, 'registered_domain', '')).lower()
-        domain_name = ext.domain.lower()
-        suffix = ext.suffix.lower()
-        full_domain = f"{domain_name}.{suffix}" if suffix else domain_name
-    except Exception:
-        path = ""
-        hostname = ""
-        registered_domain = ""
-        full_domain = ""
-        
-    is_shortener_domain = (
-        full_domain in SHORTENING_SERVICES or 
-        registered_domain in SHORTENING_SERVICES or
-        hostname in SHORTENING_SERVICES or
-        any(hostname.endswith('.' + s) for s in SHORTENING_SERVICES)
-    )
-    looks_like_shortener_path = (len(path.strip('/')) > 0 and len(path.strip('/')) <= 20 and '.' not in path)
-    
-    if not (is_shortener_domain or looks_like_shortener_path):
-        return url_str, False
-
-    curr_url = url_str
-    expanded = False
-    
-    try:
-        url_req = curr_url if (curr_url.lower().startswith('http://') or curr_url.lower().startswith('https://')) else 'http://' + curr_url
-        import requests
-        resp = requests.head(url_req, allow_redirects=True, timeout=timeout, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
-        if resp.url and resp.url.strip().rstrip('/') != curr_url.strip().rstrip('/'):
-            curr_url = resp.url.strip()
-            expanded = True
-    except Exception:
-        try:
-            url_req = curr_url if (curr_url.lower().startswith('http://') or curr_url.lower().startswith('https://')) else 'http://' + curr_url
-            import requests
-            resp = requests.get(url_req, allow_redirects=True, stream=True, timeout=timeout, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
-            if resp.url and resp.url.strip().rstrip('/') != curr_url.strip().rstrip('/'):
-                curr_url = resp.url.strip()
-                expanded = True
-        except Exception:
-            pass
-            
-    if not expanded:
-        try:
-            url_req = curr_url if (curr_url.lower().startswith('http://') or curr_url.lower().startswith('https://')) else 'http://' + curr_url
-            import urllib.request
-            req = urllib.request.Request(url_req, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                next_u = r.geturl()
-                if next_u and next_u.strip().rstrip('/') != curr_url.strip().rstrip('/'):
-                    curr_url = next_u.strip()
-                    expanded = True
-        except Exception:
-            pass
-
-    return curr_url, expanded
-
-def unshorten_url(url, timeout=2.5, max_chain=3):
-    curr = url
-    any_expanded = False
-    for _ in range(max_chain):
-        next_u, exp = unshorten_single(curr, timeout=timeout)
-        if exp:
-            curr = next_u
-            any_expanded = True
-        else:
-            break
-    return curr, any_expanded
-
-def extract_features(url, auto_unshorten=True):
-    if not url or not isinstance(url, str):
-        url = ""
-
-    original_url = url.strip()
-    target_url = original_url
-    unshortened_url = None
-    was_shortened = 0
-
-    if auto_unshorten and original_url:
-        expanded_url, is_exp = unshorten_url(original_url, timeout=2.5)
-        if is_exp:
-            target_url = expanded_url
-            unshortened_url = expanded_url
-            was_shortened = 1
-        else:
-            url_for_parse_init = original_url if (original_url.lower().startswith('http://') or original_url.lower().startswith('https://')) else 'http://' + original_url
-            try:
-                parsed_init = urllib.parse.urlparse(url_for_parse_init)
-                host_init = (parsed_init.netloc or "").split(':')[0].lower()
-                ext_i = tldextract.extract(url_for_parse_init)
-                reg_dom_i = getattr(ext_i, 'top_domain_under_public_suffix', getattr(ext_i, 'registered_domain', '')).lower()
-                full_dom_i = f"{ext_i.domain}.{ext_i.suffix}".lower() if ext_i.suffix else ext_i.domain.lower()
-                if (full_dom_i in SHORTENING_SERVICES or 
-                    reg_dom_i in SHORTENING_SERVICES or 
-                    host_init in SHORTENING_SERVICES or
-                    any(host_init.endswith('.' + s) for s in SHORTENING_SERVICES)):
-                    was_shortened = 1
-            except Exception:
-                pass
-
-    url_str = target_url
-    url_lower = url_str.lower()
-
-    url_for_parse = url_str
-    if not (url_lower.startswith('http://') or url_lower.startswith('https://')):
-        url_for_parse = 'http://' + url_str
-
-    parsed = None
-    try:
-        parsed = urllib.parse.urlparse(url_for_parse)
-        hostname = parsed.netloc or parsed.path.split('/')[0]
-    except Exception:
-        hostname = url_str.split('/')[0]
-
-    try:
-        ext = tldextract.extract(url_for_parse)
-        subdomain = ext.subdomain
-        registered_domain = getattr(ext, 'top_domain_under_public_suffix', getattr(ext, 'registered_domain', '')).lower()
-        domain_name = ext.domain.lower()
-        suffix = ext.suffix.lower()
-    except Exception:
-        subdomain = ""
-        registered_domain = ""
-        domain_name = ""
-        suffix = ""
-
-    url_unquoted = urllib.parse.unquote(url_str)
-    url_length = len(url_unquoted)
-
-    if subdomain:
-        subdomain_parts = [p for p in subdomain.split('.') if p]
-        subdomain_count = len(subdomain_parts)
-    else:
-        subdomain_count = 0
-    
-    subdomain_abuse = 1 if subdomain_count > 3 else 0
-    has_ip = is_ip_address(hostname.split(':')[0])
-
-    last_double_slash = url_lower.rfind('//')
-    abnormal_double_slash = 1 if last_double_slash > 7 else 0
-    has_at_symbol = 1 if '@' in url_str else 0
-
-    full_domain = f"{domain_name}.{suffix}" if suffix else domain_name
-    host_clean = hostname.split(':')[0].lower()
-    is_shortener_match = (
-        was_shortened or 
-        full_domain in SHORTENING_SERVICES or 
-        registered_domain in SHORTENING_SERVICES or
-        host_clean in SHORTENING_SERVICES or
-        any(host_clean.endswith('.' + s) for s in SHORTENING_SERVICES)
-    )
-    is_shortened = 1 if is_shortener_match else 0
-
-    security_keyword_count = sum(1 for kw in SECURITY_KEYWORDS if kw in url_lower)
-    has_security_keywords = 1 if security_keyword_count > 0 else 0
-
-    OFFICIAL_TRUSTED_SUFFIXES = {'gov.vn', 'gov', 'edu.vn', 'edu', 'chinhphu.vn'}
-    is_official_domain = 1 if (registered_domain.lower() in OFFICIAL_LEGITIMATE_DOMAINS or suffix.lower() in OFFICIAL_TRUSTED_SUFFIXES) else 0
-    targets_brand = 0
-
-    if not is_official_domain:
-        for brand in TARGETED_BRANDS:
-            if brand in url_lower:
-                if domain_name.lower() != brand:
-                    targets_brand = 1
-                    break
-
-    host_path = (parsed.netloc + parsed.path) if (parsed is not None and hasattr(parsed, 'netloc') and parsed.netloc) else url_unquoted.split('?')[0]
-    host_path_length = len(host_path)
-
-    count_dots = url_str.count('.')
-    count_hyphens = url_str.count('-')
-    count_digits = sum(c.isdigit() for c in url_unquoted)
-
-    shannon_entropy = calculate_shannon_entropy(url_str)
-    brand_min_distance = calculate_min_brand_distance(domain_name)
-    digit_letter_ratio = calculate_digit_letter_ratio(url_unquoted, count_digits=count_digits)
-
-    res = {
-        'url_length': url_length,
-        'host_path_length': host_path_length,
-        'subdomain_count': subdomain_count,
-        'subdomain_abuse': subdomain_abuse,
-        'has_ip': has_ip,
-        'abnormal_double_slash': abnormal_double_slash,
-        'has_at_symbol': has_at_symbol,
-        'is_shortened': is_shortened,
-        'has_security_keywords': has_security_keywords,
-        'security_keyword_count': security_keyword_count,
-        'targets_brand': targets_brand,
-        'is_official_domain': is_official_domain,
-        'count_dots': count_dots,
-        'count_hyphens': count_hyphens,
-        'count_digits': count_digits,
-        'shannon_entropy': shannon_entropy,
-        'brand_min_distance': brand_min_distance,
-        'digit_letter_ratio': digit_letter_ratio
-    }
-    if unshortened_url:
-        res['unshortened_url'] = unshortened_url
-
-    return res
 
 class PhishingDetectorApp:
     def __init__(self, root):
@@ -372,30 +47,16 @@ class PhishingDetectorApp:
 
         self.models_dir = "models"
         self.models = {}
-        self.scaler = None
+        self.predictor = None
         self.batch_df_result = None
         self.load_models()
 
         self.setup_ui()
 
     def load_models(self):
-        scaler_path = os.path.join(self.models_dir, "scaler.joblib")
-        if os.path.exists(scaler_path):
-            self.scaler = joblib.load(scaler_path)
-
-        model_files = {
-            "Random Forest": "random_forest.joblib",
-            "XGBoost": "xgboost.joblib",
-            "SVM": "support_vector_machine_svm.joblib"
-        }
-
-        for name, filename in model_files.items():
-            path = os.path.join(self.models_dir, filename)
-            if os.path.exists(path):
-                try:
-                    self.models[name] = joblib.load(path)
-                except Exception as e:
-                    print(f"Lỗi tải mô hình {name}: {e}")
+        # Random Forest, XGBoost (18 đặc trưng), SVM (TF-IDF chuỗi URL), Hybrid (stacking)
+        self.predictor = PhishingPredictor(self.models_dir)
+        self.models = self.predictor.models
 
     def setup_ui(self):
         if USE_CTK:
@@ -544,7 +205,7 @@ class PhishingDetectorApp:
         placeholder.pack(fill="both", expand=True, padx=4, pady=20)
         lbl = ctk.CTkLabel(
             placeholder,
-            text="Thông số dự đoán chi tiết của 3 mô hình học máy\nvà danh sách yếu tố rủi ro sẽ hiển thị tại đây.",
+            text="Thông số dự đoán chi tiết của 4 mô hình học máy\nvà danh sách yếu tố rủi ro sẽ hiển thị tại đây.",
             font=ctk.CTkFont(size=13),
             text_color="#94a3b8",
             justify="center"
@@ -619,8 +280,8 @@ class PhishingDetectorApp:
         slash_type = "danger" if feats['abnormal_double_slash'] else "neutral"
         add_feature_row("Dấu '//' bất thường", "Có" if feats['abnormal_double_slash'] else "Không", slash_badge, slash_type)
 
-        at_badge = "Cảnh báo" if feats['has_at_symbol'] else "Không"
-        at_type = "danger" if feats['has_at_symbol'] else "neutral"
+        at_badge = "Cảnh báo" if feats.get('at_in_host') else ("Ở đường dẫn" if feats['has_at_symbol'] else "Không")
+        at_type = "danger" if feats.get('at_in_host') else "neutral"
         add_feature_row("Sử dụng ký tự '@'", "Có" if feats['has_at_symbol'] else "Không", at_badge, at_type)
 
         # Section 2: Tên miền & Kỹ thuật
@@ -700,11 +361,10 @@ class PhishingDetectorApp:
         lbl_models_title = ctk.CTkLabel(self.results_scroll, text="DỰ ĐOÁN TỪNG MÔ HÌNH HỌC MÁY", font=ctk.CTkFont(size=11, weight="bold"), text_color="#64748b")
         lbl_models_title.pack(anchor="w", padx=6, pady=(6, 4))
 
-        model_order = ["Random Forest", "XGBoost", "SVM"]
-        for name in model_order:
+        for name in MODEL_ORDER:
             if name in predictions and predictions[name] is not None:
                 prob = probabilities[name]
-                pred = 1 if prob >= PHISHING_THRESHOLD else 0
+                pred = 1 if prob >= self.predictor.threshold(name) else 0
                 is_m_phish = (pred == 1)
 
                 m_card = ctk.CTkFrame(self.results_scroll, fg_color="#1e293b", corner_radius=8)
@@ -713,7 +373,7 @@ class PhishingDetectorApp:
                 top_row = ctk.CTkFrame(m_card, fg_color="transparent")
                 top_row.pack(fill="x", padx=12, pady=(8, 4))
 
-                lbl_m_name = ctk.CTkLabel(top_row, text=name, font=ctk.CTkFont(size=13, weight="bold"), text_color="#f8fafc")
+                lbl_m_name = ctk.CTkLabel(top_row, text=MODEL_DISPLAY_NAMES.get(name, name), font=ctk.CTkFont(size=13, weight="bold"), text_color="#f8fafc")
                 lbl_m_name.pack(side="left")
 
                 badge_bg = "#7f1d1d" if is_m_phish else "#065f46"
@@ -910,44 +570,21 @@ class PhishingDetectorApp:
                 self.results_text.insert("1.0", res_str)
             return
 
-        input_df = pd.DataFrame([feats])[FEATURE_COLUMNS]
+        try:
+            probs = self.predictor.predict_proba([feats])
+        except Exception as e:
+            messagebox.showerror("Lỗi", f"Không thể chạy mô hình: {e}")
+            return
 
-        predictions = {}
-        probabilities = {}
-        phishing_votes = 0
+        probabilities = {name: float(p[0]) for name, p in probs.items()}
+        predictions = {name: int(p >= self.predictor.threshold(name)) for name, p in probabilities.items()}
 
-        for name, model in self.models.items():
-            try:
-                if name == "SVM" and self.scaler is not None:
-                    input_scaled = self.scaler.transform(input_df)
-                    pred = model.predict(input_scaled)[0]
-                    prob = model.predict_proba(input_scaled)[0][1]
-                else:
-                    pred = model.predict(input_df)[0]
-                    prob = model.predict_proba(input_df)[0][1]
+        # Mô hình quyết định chính (Hybrid), ngưỡng chọn trên tập validation lúc huấn luyện
+        PHISHING_THRESHOLD = self.predictor.main_threshold
+        main_prob = float(self.predictor.main_proba(probs)[0])
+        is_phishing = (main_prob >= PHISHING_THRESHOLD)
 
-                predictions[name] = pred
-                probabilities[name] = prob
-                if pred == 1:
-                    phishing_votes += 1
-            except Exception as e:
-                predictions[name] = None
-                probabilities[name] = 0.0
-
-        # Mô hình quyết định chính
-        rf_pred = predictions.get("Random Forest")
-        rf_prob = probabilities.get("Random Forest", 0.0)
-
-        if rf_pred is not None:
-            is_phishing = (rf_prob >= PHISHING_THRESHOLD)
-            main_prob = rf_prob
-        else:
-            total_models = len(predictions)
-            avg_prob = sum(probabilities.values()) / total_models if total_models > 0 else 0
-            is_phishing = (avg_prob >= PHISHING_THRESHOLD)
-            main_prob = avg_prob
-
-        if feats['is_official_domain'] == 1 and feats['has_ip'] == 0 and feats['is_shortened'] == 0 and feats['abnormal_double_slash'] == 0 and feats['subdomain_abuse'] == 0 and feats['has_at_symbol'] == 0 and feats['targets_brand'] == 0:
+        if feats['is_official_domain'] == 1 and feats['has_ip'] == 0 and feats['is_shortened'] == 0 and feats['abnormal_double_slash'] == 0 and feats['subdomain_abuse'] == 0 and feats.get('at_in_host', feats['has_at_symbol']) == 0 and feats['targets_brand'] == 0:
             is_phishing = False
             main_prob = min(main_prob, 0.05)
 
@@ -974,7 +611,7 @@ class PhishingDetectorApp:
         if feats['subdomain_abuse']: risk_factors.append("URL chứa quá nhiều Sub-domains (> 3 cấp).")
         if feats['targets_brand']: risk_factors.append("Phát hiện dấu hiệu giả mạo thương hiệu lớn.")
         if feats['has_security_keywords']: risk_factors.append("Chứa các từ khóa nhạy cảm liên quan đến tài khoản/bảo mật.")
-        if feats['has_at_symbol']: risk_factors.append("Sử dụng ký tự '@' để đánh lừa trình duyệt.")
+        if feats.get('at_in_host', feats['has_at_symbol']): risk_factors.append("Sử dụng ký tự '@' để đánh lừa trình duyệt.")
         if feats['abnormal_double_slash']: risk_factors.append("Chứa dấu '//' tại vị trí bất thường sau giao thức.")
 
         if USE_CTK:
@@ -990,7 +627,7 @@ class PhishingDetectorApp:
             self.features_text.insert("1.0", feat_str)
 
             res_str = f"=== KẾT QUẢ ĐÁNH GIÁ ===\nKết luận: {'PHISHING' if is_phishing else 'BENIGN'}\nTỷ lệ rủi ro: {main_prob*100:.1f}%\n"
-            for name in ["Random Forest", "XGBoost", "SVM"]:
+            for name in MODEL_ORDER:
                 if name in predictions and predictions[name] is not None:
                     res_str += f"- {name}: {'PHISHING' if predictions[name] == 1 else 'BENIGN'} ({probabilities[name]*100:.2f}%)\n"
             self.results_text.delete("1.0", "end")
@@ -1086,23 +723,12 @@ class PhishingDetectorApp:
 
             # Trích xuất đặc trưng hàng loạt
             features_list = [extract_features(u) for u in valid_urls]
-            df_features = pd.DataFrame(features_list)[FEATURE_COLUMNS]
-
-            self.batch_status_lbl.configure(text=f"Đang chạy 3 mô hình học máy trên {total} URLs...", text_color="#60a5fa")
+            self.batch_status_lbl.configure(text=f"Đang chạy {len(self.models)} mô hình học máy trên {total} URLs...", text_color="#60a5fa")
             self.progressbar.set(0.6)
 
-            rf = self.models.get("Random Forest")
-            xgb_m = self.models.get("XGBoost")
-            svm_m = self.models.get("SVM")
-
-            probs_rf = rf.predict_proba(df_features)[:, 1] if rf else np.zeros(total)
-            probs_xgb = xgb_m.predict_proba(df_features)[:, 1] if xgb_m else np.zeros(total)
-
-            if svm_m and self.scaler:
-                scaled_feats = self.scaler.transform(df_features)
-                probs_svm = svm_m.predict_proba(scaled_feats)[:, 1]
-            else:
-                probs_svm = np.zeros(total)
+            probs = self.predictor.predict_proba(features_list)
+            probs_main = self.predictor.main_proba(probs)
+            PHISHING_THRESHOLD = self.predictor.main_threshold
 
             results = []
             phish_count = 0
@@ -1112,20 +738,12 @@ class PhishingDetectorApp:
                 u_str = valid_urls[idx]
                 feats = features_list[idx]
 
-                p_rf = probs_rf[idx]
-                p_xgb = probs_xgb[idx]
-                p_svm = probs_svm[idx]
-
-                # Primary Decision Engine: Random Forest (Ngưỡng 0.35)
-                if rf:
-                    main_prob = p_rf
-                    is_phish = (p_rf >= PHISHING_THRESHOLD)
-                else:
-                    main_prob = (p_rf + p_xgb + p_svm) / 3.0
-                    is_phish = (main_prob >= PHISHING_THRESHOLD)
+                # Mô hình quyết định chính: Hybrid (ngưỡng tối ưu trên tập validation)
+                main_prob = float(probs_main[idx])
+                is_phish = (main_prob >= PHISHING_THRESHOLD)
 
                 # Official Whitelist Check
-                if feats['is_official_domain'] == 1 and feats['has_ip'] == 0 and feats['is_shortened'] == 0 and feats['abnormal_double_slash'] == 0 and feats['subdomain_abuse'] == 0 and feats['has_at_symbol'] == 0 and feats['targets_brand'] == 0:
+                if feats['is_official_domain'] == 1 and feats['has_ip'] == 0 and feats['is_shortened'] == 0 and feats['abnormal_double_slash'] == 0 and feats['subdomain_abuse'] == 0 and feats.get('at_in_host', feats['has_at_symbol']) == 0 and feats['targets_brand'] == 0:
                     is_phish = False
                     main_prob = min(main_prob, 0.05)
 
@@ -1146,15 +764,16 @@ class PhishingDetectorApp:
                     safe_count += 1
                     status_str = "BENIGN (An toàn)"
 
-                results.append({
+                row = {
                     "STT": idx + 1,
                     "URL": u_str,
                     "Kết luận": status_str,
                     "Tỷ lệ Phishing (%)": f"{main_prob*100:.2f}%",
-                    "Random Forest (%)": f"{p_rf*100:.1f}%",
-                    "XGBoost (%)": f"{p_xgb*100:.1f}%",
-                    "SVM (%)": f"{p_svm*100:.1f}%"
-                })
+                }
+                for name in MODEL_ORDER:
+                    if name in probs:
+                        row[f"{name} (%)"] = f"{probs[name][idx]*100:.1f}%"
+                results.append(row)
 
             self.progressbar.set(1.0)
             self.batch_df_result = pd.DataFrame(results)

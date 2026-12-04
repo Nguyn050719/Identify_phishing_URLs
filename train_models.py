@@ -1,252 +1,372 @@
+"""Huấn luyện & đánh giá các mô hình phát hiện Phishing URL.
+
+Quy trình (đã sửa các lỗi của phiên bản cũ):
+  1. Chuẩn hóa URL (bỏ http(s)://), loại URL trùng lặp và URL có nhãn mâu thuẫn.
+  2. Trích xuất 18 đặc trưng bằng url_features.extract_features (cùng code với GUI),
+     chạy song song bằng Pool.map -> GIỮ NGUYÊN THỨ TỰ dòng (phiên bản cũ bị lệch dòng).
+  3. Chia Train / Validation / Test theo TÊN MIỀN (GroupShuffleSplit): domain ở tập test
+     không xuất hiện khi train -> đánh giá khả năng phát hiện trang phishing MỚI.
+  4. Mô hình:
+       - Random Forest, XGBoost        : trên 18 đặc trưng
+       - SVM (LinearSVC + TF-IDF)       : trên n-gram ký tự & từ của chuỗi URL
+       - Hybrid (XGBoost)               : 18 đặc trưng + xác suất của SVM (stacking out-of-fold)
+  5. Ngưỡng phân loại của từng mô hình được chọn trên tập validation (tối đa F1).
+"""
 import os
 import sys
+import glob
+import json
 import time
+from datetime import datetime
+from multiprocessing import Pool
+
 import joblib
 import numpy as np
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
-
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import SGDClassifier
-from sklearn.calibration import CalibratedClassifierCV
-from sklearn.metrics import (
-    accuracy_score, precision_score, recall_score, f1_score,
-    roc_auc_score, confusion_matrix, roc_curve, auc
-)
 import xgboost as xgb
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics import (accuracy_score, auc, confusion_matrix, f1_score,
+                             precision_score, recall_score, roc_auc_score, roc_curve)
+from sklearn.model_selection import GroupKFold, GroupShuffleSplit
+from sklearn.pipeline import FeatureUnion, Pipeline
+from sklearn.svm import LinearSVC
 
-sys.stdout.reconfigure(encoding='utf-8')
-sns.set_theme(style="whitegrid")
-plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
+from url_features import FEATURE_COLUMNS, extract_features, get_registered_domain, normalize_url
 
-FEATURE_COLUMNS = [
-    'url_length',
-    'host_path_length',
-    'subdomain_count',
-    'subdomain_abuse',
-    'has_ip',
-    'abnormal_double_slash',
-    'has_at_symbol',
-    'is_shortened',
-    'has_security_keywords',
-    'security_keyword_count',
-    'targets_brand',
-    'is_official_domain',
-    'count_dots',
-    'count_hyphens',
-    'count_digits',
-    'shannon_entropy',
-    'brand_min_distance',
-    'digit_letter_ratio'
-]
+RANDOM_STATE = 42
+RAW_PATH = os.path.join("data", "raw", "phishing_site_urls.csv")
+PROCESSED_PATH = os.path.join("data", "processed", "features_extracted.csv")
+VN_DIR = os.path.join("data", "raw", "vn")   # dữ liệu URL Việt Nam bổ sung (tùy chọn)
+VN_SAMPLE_WEIGHT = 1.0  # > 1 để mô hình chú trọng hơn vào URL từ data/raw/vn/
+MODELS_DIR = "models"
+FIG_DIR = os.path.join("reports", "figures")
+CSV_DIR = os.path.join("reports", "csv")
+HYBRID_EXTRA = "svm_tfidf_prob"
+MODEL_NAMES = ["Random Forest", "XGBoost", "SVM", "Hybrid"]
 
-data_path = os.path.join("data", "processed", "features_extracted.csv")
-print(f"[*] Đang tải dữ liệu từ {data_path}...")
-df = pd.read_csv(data_path)
-print(f"[*] Kích thước dữ liệu: {df.shape}")
 
-X = df[FEATURE_COLUMNS]
-y = df['Label_encoded']
+def _features_worker(url):
+    feats = extract_features(url, auto_unshorten=False)
+    return [feats[c] for c in FEATURE_COLUMNS] + [get_registered_domain(url)]
 
-print("[*] Phân bố nhãn:")
-print(f"    - Benign (0): {(y == 0).sum():,} mẫu ({(y == 0).mean()*100:.2f}%)")
-print(f"    - Phishing (1): {(y == 1).sum():,} mẫu ({(y == 1).mean()*100:.2f}%)")
-ratio = (y == 0).sum() / (y == 1).sum()
-print(f"    - Tỷ lệ mất cân bằng (Benign / Phishing): {ratio:.2f}")
 
-print("[*] Chia tập Train / Test (80 / 20) với stratify...")
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-print(f"    - Train set: {len(X_train):,} mẫu")
-print(f"    - Test set : {len(X_test):,} mẫu")
+def build_svm_vectorizer():
+    """TF-IDF n-gram ký tự (1-5) + n-gram từ (1-2) trên chuỗi URL."""
+    return FeatureUnion([
+        ("char", TfidfVectorizer(analyzer="char", ngram_range=(1, 5), max_features=300_000,
+                                 min_df=3, sublinear_tf=True, dtype=np.float32)),
+        ("word", TfidfVectorizer(token_pattern=r"[a-z0-9]+", ngram_range=(1, 2), max_features=200_000,
+                                 min_df=2, sublinear_tf=True, dtype=np.float32)),
+    ])
 
-scaler = StandardScaler()
-X_train_scaled = scaler.fit_transform(X_train)
-X_test_scaled = scaler.transform(X_test)
 
-models_dir = "models"
-os.makedirs(models_dir, exist_ok=True)
-joblib.dump(scaler, os.path.join(models_dir, "scaler.joblib"))
-print("[✓] Đã lưu StandardScaler vào models/scaler.joblib")
+def build_svm_classifier(C):
+    return CalibratedClassifierCV(LinearSVC(C=C, class_weight="balanced", max_iter=5000,
+                                            random_state=RANDOM_STATE), cv=3, method="sigmoid")
 
-models = {
-    "Random Forest": RandomForestClassifier(
-        n_estimators=100, max_depth=20, min_samples_split=5,
-        class_weight='balanced', n_jobs=-1, random_state=42
-    ),
-    "XGBoost": xgb.XGBClassifier(
-        n_estimators=100, max_depth=10, learning_rate=0.1,
-        scale_pos_weight=round(ratio, 2), n_jobs=-1, random_state=42,
-        eval_metric='logloss'
-    ),
-    "Support Vector Machine (SVM)": CalibratedClassifierCV(
-        SGDClassifier(
-            loss='hinge', penalty='l2', max_iter=1000,
-            random_state=42, class_weight='balanced', n_jobs=-1
-        )
-    )
-}
 
-results = []
-models_eval = {}
+def best_threshold(y, prob):
+    grid = np.round(np.arange(0.05, 0.951, 0.01), 2)
+    scores = [f1_score(y, (prob >= t).astype(int), zero_division=0) for t in grid]
+    return float(grid[int(np.argmax(scores))])
 
-print("\n" + "="*80)
-print("BẮT ĐẦU HUẤN LUYỆN VÀ ĐÁNH GIÁ 3 MÔ HÌNH HỌC MÁY (18 ĐẶC TRƯNG + CLASS WEIGHTS)")
-print("="*80)
 
-for name, model in models.items():
-    print(f"\n[*] Đang huấn luyện {name}...")
+def metrics(y, prob, thr):
+    pred = (prob >= thr).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y, pred).ravel()
+    return {"Accuracy": accuracy_score(y, pred), "Precision": precision_score(y, pred),
+            "Recall": recall_score(y, pred), "F1-Score": f1_score(y, pred),
+            "ROC-AUC": roc_auc_score(y, prob), "TN": int(tn), "FP": int(fp), "FN": int(fn), "TP": int(tp)}
+
+
+_LABEL_MAP = {"bad": 1, "phishing": 1, "phish": 1, "malicious": 1, "1": 1,
+              "good": 0, "benign": 0, "legitimate": 0, "safe": 0, "0": 0}
+
+
+def load_vn_data():
+    """Đọc mọi file CSV trong data/raw/vn/ (cột URL, Label; Label = good/bad, benign/phishing hoặc 0/1)."""
+    files = sorted(glob.glob(os.path.join(VN_DIR, "*.csv")))
+    if not files:
+        print(f"    - Không có dữ liệu Việt Nam bổ sung ({VN_DIR}/*.csv)")
+        return pd.DataFrame(columns=["URL", "Label", "origin"])
+    frames = []
+    for f in files:
+        d = pd.read_csv(f)
+        cols = {c.lower().strip(): c for c in d.columns}
+        if "url" not in cols or "label" not in cols:
+            raise ValueError(f"{f}: cần có cột 'URL' và 'Label' (hiện có: {list(d.columns)})")
+        d = d[[cols["url"], cols["label"]]].rename(columns={cols["url"]: "URL", cols["label"]: "Label"})
+        lab = d["Label"].astype(str).str.strip().str.lower().map(_LABEL_MAP)
+        if lab.isna().any():
+            bad = d.loc[lab.isna(), "Label"].unique()[:5]
+            raise ValueError(f"{f}: nhãn không hợp lệ {list(bad)} (dùng good/bad, benign/phishing hoặc 0/1)")
+        d["Label"] = np.where(lab == 1, "bad", "good")
+        d["origin"] = "vn"
+        frames.append(d)
+        print(f"    - {os.path.basename(f)}: {len(d):,} URL (phishing {(lab == 1).mean():.1%})")
+    return pd.concat(frames, ignore_index=True)
+
+
+def load_and_prepare():
+    print(f"[*] Đọc dữ liệu gốc {RAW_PATH} ...")
+    raw = pd.read_csv(RAW_PATH)
+    raw["origin"] = "kaggle"
+    print(f"[*] Đọc dữ liệu Việt Nam bổ sung ({VN_DIR}) ...")
+    # Dữ liệu VN đặt trước để khi trùng URL thì giữ nhãn nguồn gốc 'vn'
+    raw = pd.concat([load_vn_data(), raw], ignore_index=True)
+    n0 = len(raw)
+    raw["URL"] = raw["URL"].astype(str).map(normalize_url)
+    raw = raw[raw["URL"] != ""]
+    raw["Label_encoded"] = (raw["Label"].str.lower() == "bad").astype(int)
+    conflict = raw.groupby("URL")["Label_encoded"].transform("nunique") > 1
+    n_conflict = raw.loc[conflict, "URL"].nunique()
+    raw = raw[~conflict].drop_duplicates("URL").reset_index(drop=True)
+    print(f"    - {n0:,} dòng -> {len(raw):,} URL duy nhất "
+          f"(loại {n0 - len(raw):,} dòng trùng/mâu thuẫn, {n_conflict} URL mâu thuẫn nhãn)")
+    print(f"    - Theo nguồn: {raw['origin'].value_counts().to_dict()}")
+
+    print("[*] Trích xuất 18 đặc trưng (song song, giữ thứ tự) ...")
     t0 = time.time()
-    if "SVM" in name:
-        model.fit(X_train_scaled, y_train)
-        y_pred = model.predict(X_test_scaled)
-        y_prob = model.predict_proba(X_test_scaled)[:, 1]
+    with Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
+        rows = pool.map(_features_worker, raw["URL"].tolist(), chunksize=2000)
+    feats = pd.DataFrame(rows, columns=FEATURE_COLUMNS + ["reg_domain"])
+    df = pd.concat([raw[["URL", "Label", "Label_encoded", "origin"]], feats], axis=1)
+    print(f"    - Xong trong {time.time() - t0:.0f}s")
+
+    # Kiểm tra căn chỉnh dòng: url_length phải bằng độ dài URL (đã unquote) của chính dòng đó
+    import urllib.parse
+    aligned = (df["URL"].map(lambda u: len(urllib.parse.unquote(u))) == df["url_length"]).mean()
+    assert aligned > 0.999, f"Đặc trưng bị lệch dòng! (chỉ {aligned:.2%} khớp)"
+    print(f"    - Kiểm tra căn chỉnh đặc trưng/URL: {aligned:.2%} khớp")
+    return df
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    sns.set_theme(style="whitegrid")
+    for d in (MODELS_DIR, FIG_DIR, CSV_DIR, os.path.dirname(PROCESSED_PATH)):
+        os.makedirs(d, exist_ok=True)
+
+    df = load_and_prepare()
+    y_all = df["Label_encoded"].values
+    groups = df["reg_domain"].values
+
+    # ---- Chia tập theo tên miền: 70% train / 10% val / 20% test ----
+    gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=RANDOM_STATE)
+    trval_idx, test_idx = next(gss.split(df, y_all, groups))
+    gss2 = GroupShuffleSplit(n_splits=1, test_size=0.125, random_state=RANDOM_STATE)
+    tr_rel, val_rel = next(gss2.split(trval_idx, y_all[trval_idx], groups[trval_idx]))
+    train_idx, val_idx = trval_idx[tr_rel], trval_idx[val_rel]
+    df["split"] = "train"
+    df.loc[val_idx, "split"] = "val"
+    df.loc[test_idx, "split"] = "test"
+    df.to_csv(PROCESSED_PATH, index=False)
+    print(f"[✓] Đã lưu {PROCESSED_PATH}")
+    for name, idx in [("Train", train_idx), ("Validation", val_idx), ("Test", test_idx)]:
+        print(f"    - {name:10s}: {len(idx):,} mẫu | {len(set(groups[idx])):,} tên miền | phishing {y_all[idx].mean():.1%}")
+
+    X = df[FEATURE_COLUMNS]
+    urls = df["URL"].values
+    y_tr, y_val, y_te = y_all[train_idx], y_all[val_idx], y_all[test_idx]
+    ratio = (y_tr == 0).sum() / (y_tr == 1).sum()
+    # Trọng số mẫu: URL từ data/raw/vn/ được nhân VN_SAMPLE_WEIGHT
+    w_tr = np.where(df["origin"].values[train_idx] == "vn", VN_SAMPLE_WEIGHT, 1.0)
+    # Tập con Việt Nam để báo cáo riêng: dữ liệu bổ sung hoặc tên miền .vn
+    is_vn = ((df["origin"] == "vn") | df["reg_domain"].astype(str).str.endswith(".vn")).values
+    prob_val, prob_te, times, models = {}, {}, {}, {}
+
+    # ---- 1. Random Forest ----
+    print("\n[*] Huấn luyện Random Forest (18 đặc trưng) ...")
+    t0 = time.time()
+    rf = RandomForestClassifier(n_estimators=200, max_depth=20, min_samples_split=5, class_weight="balanced",
+                                n_jobs=-1, random_state=RANDOM_STATE).fit(X.iloc[train_idx], y_tr, sample_weight=w_tr)
+    times["Random Forest"] = time.time() - t0
+    models["Random Forest"] = rf
+    prob_val["Random Forest"] = rf.predict_proba(X.iloc[val_idx])[:, 1]
+    prob_te["Random Forest"] = rf.predict_proba(X.iloc[test_idx])[:, 1]
+
+    # ---- 2. XGBoost ----
+    print("[*] Huấn luyện XGBoost (18 đặc trưng) ...")
+    t0 = time.time()
+    xg = xgb.XGBClassifier(n_estimators=1000, max_depth=10, learning_rate=0.05, subsample=0.8,
+                           colsample_bytree=0.8, scale_pos_weight=ratio, eval_metric="logloss",
+                           early_stopping_rounds=50, n_jobs=-1, random_state=RANDOM_STATE)
+    xg.fit(X.iloc[train_idx], y_tr, sample_weight=w_tr, eval_set=[(X.iloc[val_idx], y_val)], verbose=False)
+    times["XGBoost"] = time.time() - t0
+    models["XGBoost"] = xg
+    prob_val["XGBoost"] = xg.predict_proba(X.iloc[val_idx])[:, 1]
+    prob_te["XGBoost"] = xg.predict_proba(X.iloc[test_idx])[:, 1]
+    print(f"    - best_iteration = {xg.best_iteration}")
+
+    # ---- 3. SVM trên TF-IDF ----
+    print("[*] Vector hóa TF-IDF chuỗi URL ...")
+    t0 = time.time()
+    vec = build_svm_vectorizer()
+    V_tr = vec.fit_transform(urls[train_idx])
+    V_val = vec.transform(urls[val_idx])
+    V_te = vec.transform(urls[test_idx])
+    print(f"    - {V_tr.shape[1]:,} đặc trưng TF-IDF ({time.time() - t0:.0f}s)")
+
+    print("[*] Chọn tham số C cho LinearSVC trên tập validation ...")
+    best_C, best_auc = None, -1
+    for C in (0.1, 0.3, 1.0):
+        s = LinearSVC(C=C, class_weight="balanced", max_iter=5000, random_state=RANDOM_STATE).fit(V_tr, y_tr, sample_weight=w_tr)
+        a = roc_auc_score(y_val, s.decision_function(V_val))
+        print(f"    - C={C}: AUC(val)={a:.4f}")
+        if a > best_auc:
+            best_C, best_auc = C, a
+    print(f"    -> chọn C={best_C}")
+
+    print("[*] Huấn luyện SVM (LinearSVC + hiệu chỉnh xác suất) ...")
+    t0 = time.time()
+    svm_clf = build_svm_classifier(best_C).fit(V_tr, y_tr, sample_weight=w_tr)
+    times["SVM"] = time.time() - t0
+    models["SVM"] = Pipeline([("tfidf", vec), ("svm", svm_clf)])
+    prob_val["SVM"] = svm_clf.predict_proba(V_val)[:, 1]
+    prob_te["SVM"] = svm_clf.predict_proba(V_te)[:, 1]
+
+    # ---- 4. Hybrid: stacking 18 đặc trưng + xác suất SVM ----
+    print("[*] Tạo xác suất SVM out-of-fold (GroupKFold theo tên miền) cho Hybrid ...")
+    t0 = time.time()
+    oof = np.zeros(len(train_idx), dtype=np.float32)
+    for k, (a, b) in enumerate(GroupKFold(n_splits=4).split(V_tr, y_tr, groups[train_idx]), 1):
+        oof[b] = build_svm_classifier(best_C).fit(V_tr[a], y_tr[a], sample_weight=w_tr[a]).predict_proba(V_tr[b])[:, 1]
+        print(f"    - fold {k}/4 xong")
+    H_tr = X.iloc[train_idx].assign(**{HYBRID_EXTRA: oof})
+    H_val = X.iloc[val_idx].assign(**{HYBRID_EXTRA: prob_val["SVM"]})
+    H_te = X.iloc[test_idx].assign(**{HYBRID_EXTRA: prob_te["SVM"]})
+    print("[*] Huấn luyện Hybrid (XGBoost trên 18 đặc trưng + xác suất SVM) ...")
+    hy = xgb.XGBClassifier(n_estimators=1000, max_depth=8, learning_rate=0.05, subsample=0.8,
+                           colsample_bytree=0.8, scale_pos_weight=ratio, eval_metric="logloss",
+                           early_stopping_rounds=50, n_jobs=-1, random_state=RANDOM_STATE)
+    hy.fit(H_tr, y_tr, sample_weight=w_tr, eval_set=[(H_val, y_val)], verbose=False)
+    times["Hybrid"] = time.time() - t0
+    models["Hybrid"] = hy
+    prob_val["Hybrid"] = hy.predict_proba(H_val)[:, 1]
+    prob_te["Hybrid"] = hy.predict_proba(H_te)[:, 1]
+
+    # ---- Ngưỡng & đánh giá ----
+    thresholds = {m: best_threshold(y_val, prob_val[m]) for m in MODEL_NAMES}
+    rows = []
+    print("\n" + "=" * 96)
+    print(f"KẾT QUẢ TRÊN TẬP TEST ({len(test_idx):,} URL, tên miền chưa từng thấy khi huấn luyện)")
+    print("=" * 96)
+    for m in MODEL_NAMES:
+        r = metrics(y_te, prob_te[m], thresholds[m])
+        rows.append({"Mô hình": m, "Ngưỡng": thresholds[m], **r, "Thời gian train (s)": round(times[m], 1)})
+        print(f"{m:14s} thr={thresholds[m]:.2f} | Acc={r['Accuracy']:.2%} Prec={r['Precision']:.2%} "
+              f"Rec={r['Recall']:.2%} F1={r['F1-Score']:.2%} AUC={r['ROC-AUC']:.2%} | "
+              f"FP={r['FP']:,} FN={r['FN']:,}")
+    res = pd.DataFrame(rows)
+    res.to_csv(os.path.join(CSV_DIR, "model_results.csv"), index=False, encoding="utf-8-sig")
+    print(f"[✓] Đã lưu {CSV_DIR}/model_results.csv")
+
+    # ---- Kết quả riêng trên tập con Việt Nam ----
+    vn_mask = is_vn[test_idx]
+    vn_rows = []
+    print(f"\n[*] Tập test Việt Nam (origin=vn hoặc tên miền .vn): {vn_mask.sum():,} URL, "
+          f"phishing {y_te[vn_mask].sum():,}")
+    if vn_mask.sum() >= 30 and 0 < y_te[vn_mask].sum() < vn_mask.sum():
+        for m in MODEL_NAMES:
+            r = metrics(y_te[vn_mask], prob_te[m][vn_mask], thresholds[m])
+            vn_rows.append({"Mô hình": m, "Ngưỡng": thresholds[m], **r})
+            print(f"{m:14s} Acc={r['Accuracy']:.2%} Prec={r['Precision']:.2%} Rec={r['Recall']:.2%} "
+                  f"F1={r['F1-Score']:.2%} AUC={r['ROC-AUC']:.2%} | FP={r['FP']:,} FN={r['FN']:,}")
+        pd.DataFrame(vn_rows).to_csv(os.path.join(CSV_DIR, "model_results_vn.csv"), index=False, encoding="utf-8-sig")
+        print(f"[✓] Đã lưu {CSV_DIR}/model_results_vn.csv")
     else:
-        model.fit(X_train, y_train)
-        y_pred = model.predict(X_test)
-        y_prob = model.predict_proba(X_test)[:, 1]
-    t_elapsed = time.time() - t0
+        print("    - Chưa đủ dữ liệu (cần >= 30 URL và có cả 2 nhãn) để đánh giá riêng. "
+              f"Hãy thêm file CSV vào {VN_DIR}/")
 
-    models_eval[name] = {'y_pred': y_pred, 'y_prob': y_prob}
-    acc = accuracy_score(y_test, y_pred)
-    prec = precision_score(y_test, y_pred)
-    rec = recall_score(y_test, y_pred)
-    f1 = f1_score(y_test, y_pred)
-    auc_val = roc_auc_score(y_test, y_prob)
+    # ---- Lưu mô hình ----
+    files = {"Random Forest": "random_forest.joblib", "XGBoost": "xgboost.joblib",
+             "SVM": "svm_tfidf.joblib", "Hybrid": "hybrid_xgboost.joblib"}
+    for m, f in files.items():
+        joblib.dump(models[m], os.path.join(MODELS_DIR, f), compress=3)
+    meta = {
+        "trained_at": datetime.now().isoformat(timespec="seconds"),
+        "feature_columns": FEATURE_COLUMNS,
+        "hybrid_extra_feature": HYBRID_EXTRA,
+        "model_files": files,
+        "main_model": "Hybrid",
+        "thresholds": thresholds,
+        "svm_C": best_C,
+        "split": "GroupShuffleSplit theo tên miền: 70% train / 10% validation / 20% test",
+        "n_samples": {"total": int(len(df)), "train": int(len(train_idx)), "val": int(len(val_idx)), "test": int(len(test_idx)),
+                      "vn_extra": int((df["origin"] == "vn").sum()), "test_vn": int(vn_mask.sum())},
+        "vn_sample_weight": VN_SAMPLE_WEIGHT,
+        "test_metrics": {r["Mô hình"]: {k: (round(float(v), 4) if isinstance(v, float) else v)
+                                        for k, v in r.items() if k != "Mô hình"} for r in rows},
+        "test_metrics_vn": {r["Mô hình"]: {k: (round(float(v), 4) if isinstance(v, float) else v)
+                                           for k, v in r.items() if k != "Mô hình"} for r in vn_rows},
+    }
+    with open(os.path.join(MODELS_DIR, "model_meta.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+    print(f"[✓] Đã lưu 4 mô hình + model_meta.json vào {MODELS_DIR}/")
 
-    cm = confusion_matrix(y_test, y_pred)
-    tn, fp, fn, tp = cm.ravel()
+    # ---- Biểu đồ ----
+    colors = {"Random Forest": "#2563eb", "XGBoost": "#f97316", "SVM": "#16a34a", "Hybrid": "#9333ea"}
 
-    save_filename = name.lower().replace(" ", "_").replace("(", "").replace(")", "") + ".joblib"
-    joblib.dump(model, os.path.join(models_dir, save_filename))
+    plt.figure(figsize=(7, 5))
+    counts = df["Label_encoded"].map({0: "Benign (0)", 1: "Phishing (1)"}).value_counts()
+    ax = sns.barplot(x=counts.index, y=counts.values, hue=counts.index, palette=["#16a34a", "#dc2626"], legend=False)
+    for i, v in enumerate(counts.values):
+        ax.text(i, v, f"{v:,}\n({v / counts.sum():.1%})", ha="center", va="bottom", fontweight="bold")
+    plt.title("Phân bố nhãn (sau khi loại URL trùng lặp)", fontweight="bold")
+    plt.ylabel("Số lượng URL")
+    plt.ylim(0, counts.max() * 1.18)
+    plt.tight_layout(); plt.savefig(os.path.join(FIG_DIR, "label_distribution.png"), dpi=200); plt.close()
 
-    print(f"[✓] {name} hoàn thành trong {t_elapsed:.2f}s:")
-    print(f"    - Accuracy : {acc*100:.2f}%")
-    print(f"    - Precision: {prec*100:.2f}%")
-    print(f"    - Recall   : {rec*100:.2f}%")
-    print(f"    - F1-Score : {f1*100:.2f}%")
-    print(f"    - ROC-AUC  : {auc_val*100:.2f}%")
-    print(f"    - Confusion Matrix: TN={tn:,}, FP={fp:,}, FN={fn:,}, TP={tp:,}")
-    print(f"    - Đã lưu mô hình: models/{save_filename}")
+    fig, axes = plt.subplots(1, 4, figsize=(22, 5))
+    for ax, m, cmap in zip(axes, MODEL_NAMES, ["Blues", "Oranges", "Greens", "Purples"]):
+        cm = confusion_matrix(y_te, (prob_te[m] >= thresholds[m]).astype(int))
+        sns.heatmap(cm, annot=True, fmt=",d", cmap=cmap, ax=ax, cbar=False, annot_kws={"size": 13, "weight": "bold"})
+        ax.set_title(f"{m} (ngưỡng {thresholds[m]:.2f})", fontweight="bold")
+        ax.set_xlabel("Dự đoán (0: Benign, 1: Phishing)"); ax.set_ylabel("Thực tế")
+    plt.tight_layout(); plt.savefig(os.path.join(FIG_DIR, "confusion_matrices.png"), dpi=200); plt.close()
 
-    results.append({
-        "Mô hình": name,
-        "Accuracy": f"{acc*100:.2f}%",
-        "Precision": f"{prec*100:.2f}%",
-        "Recall": f"{rec*100:.2f}%",
-        "F1-Score": f"{f1*100:.2f}%",
-        "ROC-AUC": f"{auc_val*100:.2f}%",
-        "TN": tn,
-        "FP": fp,
-        "FN": fn,
-        "TP": tp,
-        "Thời gian (s)": f"{t_elapsed:.2f}"
-    })
+    plt.figure(figsize=(9, 7))
+    for m in MODEL_NAMES:
+        fpr, tpr, _ = roc_curve(y_te, prob_te[m])
+        plt.plot(fpr, tpr, color=colors[m], lw=2.2, label=f"{m} (AUC = {auc(fpr, tpr):.4f})")
+    plt.plot([0, 1], [0, 1], "--", color="#94a3b8", label="Ngẫu nhiên")
+    plt.xlabel("False Positive Rate"); plt.ylabel("True Positive Rate (Recall)")
+    plt.title("Đường cong ROC trên tập test (tên miền mới)", fontweight="bold")
+    plt.legend(loc="lower right"); plt.tight_layout()
+    plt.savefig(os.path.join(FIG_DIR, "roc_curves_comparison.png"), dpi=200); plt.close()
 
-results_df = pd.DataFrame(results)
-print("\n" + "="*80)
-print("BẢNG TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ TRÊN 109,870 MẪU TEST")
-print("="*80)
-print(results_df.to_string(index=False))
+    fig, axes = plt.subplots(1, 3, figsize=(22, 8))
+    for ax, m, cols, c in [(axes[0], "Random Forest", FEATURE_COLUMNS, "#3b82f6"),
+                           (axes[1], "XGBoost", FEATURE_COLUMNS, "#f97316"),
+                           (axes[2], "Hybrid", FEATURE_COLUMNS + [HYBRID_EXTRA], "#9333ea")]:
+        pd.Series(models[m].feature_importances_, index=cols).sort_values().plot(kind="barh", ax=ax, color=c, edgecolor="black")
+        ax.set_title(f"Tầm quan trọng đặc trưng: {m}", fontweight="bold")
+    plt.tight_layout(); plt.savefig(os.path.join(FIG_DIR, "feature_importance.png"), dpi=200); plt.close()
 
-# Xuất báo cáo đồ thị vào reports/figures/
-figures_dir = os.path.join("reports", "figures")
-os.makedirs(figures_dir, exist_ok=True)
+    plt.figure(figsize=(14, 11))
+    corr = df[FEATURE_COLUMNS + ["Label_encoded"]].corr()
+    sns.heatmap(corr, mask=np.triu(np.ones_like(corr, dtype=bool)), cmap=sns.diverging_palette(230, 20, as_cmap=True),
+                vmin=-1, vmax=1, center=0, square=True, linewidths=.5, annot=True, fmt=".2f", cbar_kws={"shrink": .8})
+    plt.title("Ma trận tương quan 18 đặc trưng", fontweight="bold", fontsize=14)
+    plt.tight_layout(); plt.savefig(os.path.join(FIG_DIR, "feature_correlation_heatmap.png"), dpi=200); plt.close()
 
-# 1. Confusion Matrices
-fig, axes = plt.subplots(1, 3, figsize=(18, 5))
-cm_colors = ['Blues', 'Oranges', 'Greens']
-for idx, (name, eval_data) in enumerate(models_eval.items()):
-    cm = confusion_matrix(y_test, eval_data['y_pred'])
-    sns.heatmap(cm, annot=True, fmt=',d', cmap=cm_colors[idx], ax=axes[idx], cbar=False,
-                annot_kws={"size": 14, "weight": "bold"})
-    axes[idx].set_title(f"Confusion Matrix: {name}", fontsize=13, fontweight='bold')
-    axes[idx].set_xlabel("Predicted Label (0: Benign, 1: Phishing)", fontsize=11)
-    axes[idx].set_ylabel("True Label", fontsize=11)
-plt.tight_layout()
-plt.savefig(os.path.join(figures_dir, 'confusion_matrices.png'), dpi=300)
-plt.close()
-print("[✓] Đã lưu reports/figures/confusion_matrices.png")
+    mdf = res.set_index("Mô hình")[["Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC"]]
+    ax = mdf.plot(kind="bar", figsize=(13, 6), colormap="viridis", edgecolor="black")
+    for cont in ax.containers:
+        ax.bar_label(cont, fmt="%.3f", fontsize=7, rotation=90, padding=2)
+    plt.title("So sánh hiệu năng các mô hình trên tập test (tên miền mới)", fontweight="bold")
+    plt.ylabel("Điểm (0 - 1)"); plt.ylim(0.4, 1.08); plt.xticks(rotation=0, fontweight="bold")
+    plt.legend(loc="lower right", ncol=5, fontsize=9); plt.tight_layout()
+    plt.savefig(os.path.join(FIG_DIR, "metrics_comparison.png"), dpi=200); plt.close()
+    print(f"[✓] Đã lưu 6 biểu đồ vào {FIG_DIR}/")
+    print("\n[OK] HOÀN TẤT!")
 
-# 2. ROC Curves Comparison
-plt.figure(figsize=(9, 7))
-colors_dict = {'Random Forest': '#2563eb', 'XGBoost': '#f97316', 'Support Vector Machine (SVM)': '#16a34a'}
-for name, eval_data in models_eval.items():
-    fpr, tpr, _ = roc_curve(y_test, eval_data['y_prob'])
-    roc_auc = auc(fpr, tpr)
-    plt.plot(fpr, tpr, color=colors_dict[name], lw=2.5, label=f'{name} (AUC = {roc_auc:.4f})')
-plt.plot([0, 1], [0, 1], color='#94a3b8', lw=1.5, linestyle='--', label='Random Guess')
-plt.xlim([0.0, 1.0])
-plt.ylim([0.0, 1.05])
-plt.xlabel('False Positive Rate (FPR)', fontsize=12)
-plt.ylabel('True Positive Rate (TPR / Recall)', fontsize=12)
-plt.title('So sánh Đường cong ROC - 3 Mô hình Học máy (18 Đặc trưng)', fontsize=14, fontweight='bold')
-plt.legend(loc="lower right", fontsize=11)
-plt.tight_layout()
-plt.savefig(os.path.join(figures_dir, 'roc_curves_comparison.png'), dpi=300)
-plt.close()
-print("[✓] Đã lưu reports/figures/roc_curves_comparison.png")
 
-# 3. Feature Importance
-rf_m = models["Random Forest"]
-xgb_m = models["XGBoost"]
-fig, axes = plt.subplots(1, 2, figsize=(18, 8))
-
-rf_imp = pd.Series(rf_m.feature_importances_, index=FEATURE_COLUMNS).sort_values(ascending=True)
-rf_imp.plot(kind='barh', ax=axes[0], color='#3b82f6', edgecolor='black')
-axes[0].set_title("Tầm quan trọng đặc trưng: Random Forest", fontsize=13, fontweight='bold')
-axes[0].set_xlabel("Gini Importance", fontsize=11)
-
-xgb_imp = pd.Series(xgb_m.feature_importances_, index=FEATURE_COLUMNS).sort_values(ascending=True)
-xgb_imp.plot(kind='barh', ax=axes[1], color='#f97316', edgecolor='black')
-axes[1].set_title("Tầm quan trọng đặc trưng: XGBoost", fontsize=13, fontweight='bold')
-axes[1].set_xlabel("Weight / Gain", fontsize=11)
-
-plt.tight_layout()
-plt.savefig(os.path.join(figures_dir, 'feature_importance.png'), dpi=300)
-plt.close()
-print("[✓] Đã lưu reports/figures/feature_importance.png")
-
-# 4. Correlation Heatmap
-plt.figure(figsize=(14, 11))
-cols = FEATURE_COLUMNS + ['Label_encoded']
-corr = df[cols].corr()
-mask = np.triu(np.ones_like(corr, dtype=bool))
-sns.heatmap(corr, mask=mask, cmap=sns.diverging_palette(230, 20, as_cmap=True),
-            vmax=1.0, vmin=-1.0, center=0, square=True, linewidths=.5,
-            annot=True, fmt=".2f", cbar_kws={"shrink": .8})
-plt.title('Biểu đồ Ma trận Tương quan 18 Đặc trưng (Heatmap)', fontweight='bold', fontsize=14)
-plt.tight_layout()
-plt.savefig(os.path.join(figures_dir, 'feature_correlation_heatmap.png'), dpi=300)
-plt.close()
-print("[✓] Đã lưu reports/figures/feature_correlation_heatmap.png")
-
-# 5. Metrics Comparison Bar Chart
-metrics_data = []
-for name, eval_data in models_eval.items():
-    metrics_data.append({
-        'Model': name,
-        'Accuracy': accuracy_score(y_test, eval_data['y_pred']),
-        'Precision': precision_score(y_test, eval_data['y_pred']),
-        'Recall': recall_score(y_test, eval_data['y_pred']),
-        'F1-Score': f1_score(y_test, eval_data['y_pred']),
-        'ROC-AUC': roc_auc_score(y_test, eval_data['y_prob'])
-    })
-metrics_df = pd.DataFrame(metrics_data).set_index('Model')
-plt.figure(figsize=(12, 6))
-ax = metrics_df.plot(kind='bar', figsize=(12, 6), colormap='viridis', edgecolor='black')
-plt.title('So sánh Hiệu năng Tổng thể 3 Mô hình (18 Đặc trưng + Balanced Weights)', fontsize=14, fontweight='bold')
-plt.ylabel('Điểm số (0.0 - 1.0)', fontsize=12)
-plt.ylim(0.5, 1.05)
-plt.xticks(rotation=0, fontsize=11, fontweight='bold')
-plt.legend(loc='lower right', fontsize=11)
-plt.tight_layout()
-plt.savefig(os.path.join(figures_dir, 'metrics_comparison.png'), dpi=300)
-plt.close()
-print("[✓] Đã lưu reports/figures/metrics_comparison.png")
-
-print("\n[OK] QUÁ TRÌNH HUẤN LUYỆN VÀ ĐÁNH GIÁ ĐÃ HOÀN TẤT THÀNH CÔNG!")
+if __name__ == "__main__":
+    main()

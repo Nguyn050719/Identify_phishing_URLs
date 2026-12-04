@@ -1,0 +1,5 @@
+{
+  "summary": "Báo cáo tổng hợp dự án Identify Phishing URLs (cập nhật 09/11/2026): mô tả đề tài, quy trình dữ liệu (loại trùng, chia theo tên miền), 18 đặc trưng URL, 4 mô hình (Random Forest, XGBoost, SVM trên TF-IDF, Hybrid stacking), kết quả đánh giá trên tập test tên miền mới, so sánh với phiên bản cũ và hạn chế.",
+  "updatedAt": "2026-11-09T06:00:00.000000000Z",
+  "userFacing": true
+}
