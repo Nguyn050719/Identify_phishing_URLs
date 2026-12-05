@@ -5,10 +5,13 @@
 """
 import re
 import math
+import ipaddress
 from collections import Counter
 import urllib.parse
 import tldextract
 from rapidfuzz.distance import Levenshtein
+
+_EXTRACT = tldextract.TLDExtract(suffix_list_urls=(), include_psl_private_domains=True)
 
 _SCHEME_RE = re.compile(r'^\s*[a-zA-Z][a-zA-Z0-9+.-]*://')
 
@@ -27,7 +30,7 @@ def normalize_url(url):
 def get_registered_domain(url):
     """Tên miền đăng ký (vd: 'paypal.com'), dùng để chia train/test theo domain."""
     try:
-        ext = tldextract.extract('http://' + normalize_url(url))
+        ext = _EXTRACT('http://' + normalize_url(url))
         return (f"{ext.domain}.{ext.suffix}" if ext.suffix else ext.domain).lower()
     except Exception:
         return ""
@@ -188,98 +191,42 @@ def calculate_digit_letter_ratio(url_str, count_digits=None):
 def is_ip_address(hostname):
     if not hostname:
         return 0
-    ipv4_pattern = r'^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$'
-    if re.match(ipv4_pattern, hostname):
+    host = hostname.strip('[]')
+    try:
+        ipaddress.ip_address(host)
         return 1
-    if re.match(r'^0x[0-9a-fA-F]+', hostname) or re.match(r'^[0-9]+$', hostname):
-        return 1
-    return 0
+    except ValueError:
+        return int(bool(re.fullmatch(r'0x[0-9a-fA-F]+|[0-9]+', host)))
+
 
 def unshorten_single(url, timeout=2.5):
+    """Offline rewrite only. Never contact an untrusted URL or follow redirects.
+
+    Network expansion is deliberately unavailable, including explicit callers.
+    A future server-side resolver requires isolated egress and DNS pinning.
+    """
     if not isinstance(url, str) or not url.strip():
         return url, False
-    url_str = url.strip()
-    url_lower = url_str.lower()
-    
-    url_for_parse = url_str if (url_lower.startswith('http://') or url_lower.startswith('https://')) else 'http://' + url_str
+    raw = url.strip()
     try:
-        parsed = urllib.parse.urlparse(url_for_parse)
-        path = parsed.path
-        hostname = (parsed.netloc or "").split(':')[0].lower()
-        # youtu.be/<id> -> youtube.com/watch?v=<id>: giải mã được ngay, không cần mạng
-        if hostname in ('youtu.be', 'www.youtu.be') and path.strip('/'):
-            q = ('&' + parsed.query) if parsed.query else ''
-            return f"https://www.youtube.com/watch?v={path.strip('/')}{q}", True
-        ext = tldextract.extract(url_for_parse)
-        registered_domain = getattr(ext, 'top_domain_under_public_suffix', getattr(ext, 'registered_domain', '')).lower()
-        domain_name = ext.domain.lower()
-        suffix = ext.suffix.lower()
-        full_domain = f"{domain_name}.{suffix}" if suffix else domain_name
-    except Exception:
-        path = ""
-        hostname = ""
-        registered_domain = ""
-        full_domain = ""
-        
-    is_shortener_domain = (
-        full_domain in SHORTENING_SERVICES or 
-        registered_domain in SHORTENING_SERVICES or
-        hostname in SHORTENING_SERVICES or
-        any(hostname.endswith('.' + s) for s in SHORTENING_SERVICES)
-    )
-    # Chỉ gửi request tới dịch vụ rút gọn đã biết: không truy cập trực tiếp các trang lạ (có thể là trang lừa đảo)
-    if not (is_shortener_domain and path.strip('/')):
-        return url_str, False
+        parsed = urllib.parse.urlsplit(raw if '://' in raw else 'https://' + raw)
+        if parsed.scheme not in ('http', 'https') or parsed.username or parsed.password:
+            return raw, False
+        if parsed.hostname in ('youtu.be', 'www.youtu.be') and parsed.path.strip('/'):
+            video = parsed.path.strip('/')
+            if re.fullmatch(r'[A-Za-z0-9_-]+', video):
+                q = ('&' + parsed.query) if parsed.query else ''
+                return f'https://www.youtube.com/watch?v={video}{q}', True
+    except ValueError:
+        pass
+    return raw, False
 
-    curr_url = url_str
-    expanded = False
-    
-    try:
-        url_req = curr_url if (curr_url.lower().startswith('http://') or curr_url.lower().startswith('https://')) else 'http://' + curr_url
-        import requests
-        resp = requests.head(url_req, allow_redirects=True, timeout=timeout, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
-        if resp.url and resp.url.strip().rstrip('/') != curr_url.strip().rstrip('/'):
-            curr_url = resp.url.strip()
-            expanded = True
-    except Exception:
-        try:
-            url_req = curr_url if (curr_url.lower().startswith('http://') or curr_url.lower().startswith('https://')) else 'http://' + curr_url
-            import requests
-            resp = requests.get(url_req, allow_redirects=True, stream=True, timeout=timeout, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
-            if resp.url and resp.url.strip().rstrip('/') != curr_url.strip().rstrip('/'):
-                curr_url = resp.url.strip()
-                expanded = True
-        except Exception:
-            pass
-            
-    if not expanded:
-        try:
-            url_req = curr_url if (curr_url.lower().startswith('http://') or curr_url.lower().startswith('https://')) else 'http://' + curr_url
-            from urllib import request as urllib_request
-            req = urllib_request.Request(url_req, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
-            with urllib_request.urlopen(req, timeout=timeout) as r:
-                next_u = r.geturl()
-                if next_u and next_u.strip().rstrip('/') != curr_url.strip().rstrip('/'):
-                    curr_url = next_u.strip()
-                    expanded = True
-        except Exception:
-            pass
-
-    return curr_url, expanded
 
 def unshorten_url(url, timeout=2.5, max_chain=3):
-    curr = url
-    any_expanded = False
-    for _ in range(max_chain):
-        next_u, exp = unshorten_single(curr, timeout=timeout)
-        if exp:
-            curr = next_u
-            any_expanded = True
-        else:
-            break
-    return curr, any_expanded
+    return unshorten_single(url, timeout) if max_chain > 0 else (url, False)
 
-def extract_features(url, auto_unshorten=True):
+
+def extract_features(url, auto_unshorten=False):
     if not url or not isinstance(url, str):
         url = ""
 
@@ -298,8 +245,8 @@ def extract_features(url, auto_unshorten=True):
             url_for_parse_init = original_url if (original_url.lower().startswith('http://') or original_url.lower().startswith('https://')) else 'http://' + original_url
             try:
                 parsed_init = urllib.parse.urlparse(url_for_parse_init)
-                host_init = (parsed_init.netloc or "").split(':')[0].lower()
-                ext_i = tldextract.extract(url_for_parse_init)
+                host_init = (parsed_init.hostname or "").lower()
+                ext_i = _EXTRACT(url_for_parse_init)
                 reg_dom_i = getattr(ext_i, 'top_domain_under_public_suffix', getattr(ext_i, 'registered_domain', '')).lower()
                 full_dom_i = f"{ext_i.domain}.{ext_i.suffix}".lower() if ext_i.suffix else ext_i.domain.lower()
                 if (full_dom_i in SHORTENING_SERVICES or 
@@ -321,12 +268,12 @@ def extract_features(url, auto_unshorten=True):
     parsed = None
     try:
         parsed = urllib.parse.urlparse(url_for_parse)
-        hostname = parsed.netloc or parsed.path.split('/')[0]
+        hostname = parsed.hostname or ""
     except Exception:
         hostname = url_str.split('/')[0]
 
     try:
-        ext = tldextract.extract(url_for_parse)
+        ext = _EXTRACT(url_for_parse)
         subdomain = ext.subdomain
         registered_domain = getattr(ext, 'top_domain_under_public_suffix', getattr(ext, 'registered_domain', '')).lower()
         domain_name = ext.domain.lower()
@@ -347,7 +294,7 @@ def extract_features(url, auto_unshorten=True):
         subdomain_count = 0
     
     subdomain_abuse = 1 if subdomain_count > 3 else 0
-    has_ip = is_ip_address(hostname.split(':')[0])
+    has_ip = is_ip_address(hostname)
 
     last_double_slash = url_lower.rfind('//')
     abnormal_double_slash = 1 if last_double_slash > 7 else 0
@@ -359,7 +306,7 @@ def extract_features(url, auto_unshorten=True):
     at_in_host = 1 if '@' in authority else 0
 
     full_domain = f"{domain_name}.{suffix}" if suffix else domain_name
-    host_clean = hostname.split(':')[0].lower()
+    host_clean = hostname.lower()
     is_shortener_match = (
         was_shortened or 
         full_domain in SHORTENING_SERVICES or 

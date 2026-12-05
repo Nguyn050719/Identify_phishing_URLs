@@ -28,7 +28,7 @@ Mỗi nguồn nên để một file riêng, để dễ kiểm soát và dễ c�
 | `vn_benign_tranco.csv` | Tên miền `.vn` trong Tranco Top 1M | good |
 | `vn_benign_manual.csv` | URL tự thu thập từ các trang chính chủ | good |
 
-## Đã thử: tier bronze của PhishVN (09/11/2026), KHÔNG dùng
+## Nhật ký lịch sử: tier bronze (chưa tái lập trong bản sửa)
 
 Đã thử thêm tier bronze (34.119 URL phishing từ ChongLuaDao/OpenPhish, chỉ có nhãn phishing) và so sánh trên cùng tập test:
 
@@ -38,11 +38,11 @@ Mỗi nguồn nên để một file riêng, để dễ kiểm soát và dễ c�
 | F1 | **76,47%** | 67,17% |
 | Báo nhầm | **132** | 495 |
 
-Thêm bronze làm số báo nhầm với trang Việt Nam thật tăng gần 4 lần, vì dữ liệu bị lệch hẳn về phía phishing. Hiện dự án chỉ dùng tier gold và silver (lệnh `python scripts/prepare_phishvn.py`, không có `--include-bronze`). Nếu muốn dùng bronze, cần bổ sung thêm nhiều URL Việt Nam an toàn để cân bằng.
+Nhật ký cũ ghi số báo nhầm tăng gần 4 lần khi thêm bronze. Chưa có đủ model và manifest để tái lập, nên chưa đủ bằng chứng quy kết nguyên nhân; cần ablation giữ nguyên test, cấu hình và seed. Hiện dự án chỉ dùng tier gold và silver (lệnh `python scripts/prepare_phishvn.py`, không có `--include-bronze`). Nếu muốn dùng bronze, cần bổ sung thêm nhiều URL Việt Nam an toàn để cân bằng.
 
 ## Lưu ý
 
-- **Cân bằng nhãn:** nên có cả URL an toàn lẫn URL phishing của Việt Nam. Nếu chỉ thêm URL phishing `.vn`, mô hình sẽ học sai rằng "cứ `.vn` là nguy hiểm".
+- **Cân bằng nhãn:** nên có cả URL an toàn lẫn URL phishing của Việt Nam. Nếu chỉ thêm URL phishing `.vn`, có nguy cơ mô hình học tương quan rằng "cứ `.vn` là nguy hiểm".
 - **URL an toàn nên có đường dẫn đầy đủ** (ví dụ `vnexpress.net/the-gioi/...`), không chỉ tên miền trơn, để giống phân bố của dataset gốc.
 - **Trọng số:** vì dữ liệu Việt Nam ít hơn nhiều so với khoảng 500 nghìn URL gốc, có thể tăng `VN_SAMPLE_WEIGHT` trong `train_models.py` (ví dụ 3.0) để mô hình chú ý hơn tới dữ liệu này.
 - Sau khi huấn luyện, kết quả riêng trên tập Việt Nam nằm ở `reports/csv/model_results_vn.csv`.

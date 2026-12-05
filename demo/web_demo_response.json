@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "url": "https://vietcornbank-xacminh.com/dangnhap/taikhoan",
+      "model": "Hybrid",
+      "threshold": 0.57,
+      "probability": 0.9950838685035706,
+      "label": "suspicious",
+      "model_probabilities": {
+        "Random Forest": 0.998879818289395,
+        "XGBoost": 0.9994551539421082,
+        "SVM": 0.43859293562618573,
+        "Hybrid": 0.9950838685035706
+      },
+      "features": {
+        "url_length": 42.0,
+        "host_path_length": 42.0,
+        "subdomain_count": 0.0,
+        "subdomain_abuse": 0.0,
+        "has_ip": 0.0,
+        "abnormal_double_slash": 0.0,
+        "has_at_symbol": 0.0,
+        "is_shortened": 0.0,
+        "has_security_keywords": 1.0,
+        "security_keyword_count": 3.0,
+        "targets_brand": 0.0,
+        "is_official_domain": 0.0,
+        "count_dots": 1.0,
+        "count_hyphens": 1.0,
+        "count_digits": 0.0,
+        "shannon_entropy": 4.0104,
+        "brand_min_distance": 2.0,
+        "digit_letter_ratio": 0.0
+      },
+      "warnings": []
+    }
+  ],
+  "note": "Kết quả là dự đoán theo nhãn dữ liệu, không bảo đảm URL an toàn."
+}

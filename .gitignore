@@ -40,3 +40,7 @@ data/raw/vn/phishvn_v*/
 # File ghi chú nội bộ cho AI (không đẩy lên GitHub)
 CLAUDE.md
 CHANGELOG_AI.md
+
+# Source-document extraction and local browser QA
+word_source.txt
+.playwright-mcp/

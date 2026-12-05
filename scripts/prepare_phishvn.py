@@ -37,13 +37,22 @@ def main():
     d = d[d["tier"].isin(tiers)]
     d = d[d["url"].notna() & (d["url"].astype(str).str.strip() != "")]
 
+    unknown = ~d['label'].isin(['phishing', 'benign'])
+    if unknown.any():
+        raise ValueError('Unsupported or missing source labels; refusing silent drops')
     out = pd.DataFrame({
         "URL": d["url"].astype(str).str.strip(),
         "Label": d["label"].map({"phishing": "bad", "benign": "good"}),
         "source": d["source"],
         "tier": d["tier"],
         "scenario": d["scenario"],
-    }).dropna(subset=["Label"]).drop_duplicates("URL")
+    })
+    # Retain provenance for later temporal evaluation when upstream provides it.
+    for name in d.columns:
+        if any(token in name.lower() for token in ('time', 'date', 'first_seen', 'last_seen')):
+            out[name] = d[name]
+    conflicts = out.groupby('URL')['Label'].transform('nunique') > 1
+    out = out[~conflicts].drop_duplicates('URL')
 
     out.to_csv(OUT, index=False, encoding="utf-8")
     print(f"Đã ghi {OUT}: {len(out):,} URL (tiers: {sorted(tiers)})")

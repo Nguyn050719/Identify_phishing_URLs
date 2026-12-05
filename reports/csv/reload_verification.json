@@ -1,0 +1,57 @@
+{
+  "status": "passed",
+  "n_test": 91348,
+  "checks": {
+    "Random Forest": {
+      "Accuracy": 0.8824057450628366,
+      "Precision": 0.9104029256187554,
+      "Recall": 0.5980438419630217,
+      "F1-Score": 0.7218827671913836,
+      "ROC-AUC": 0.9154288553524697,
+      "TN": 66665,
+      "FP": 1372,
+      "FN": 9370,
+      "TP": 13941
+    },
+    "XGBoost": {
+      "Accuracy": 0.8865547138415729,
+      "Precision": 0.8682174951655102,
+      "Recall": 0.6548410621594956,
+      "F1-Score": 0.7465825446898002,
+      "ROC-AUC": 0.9190152209376252,
+      "TN": 65720,
+      "FP": 2317,
+      "FN": 8046,
+      "TP": 15265
+    },
+    "SVM": {
+      "Accuracy": 0.9606450059114595,
+      "Precision": 0.9083340236931489,
+      "Recall": 0.9407146840547381,
+      "F1-Score": 0.9242408277664215,
+      "ROC-AUC": 0.9903125301300415,
+      "TN": 65824,
+      "FP": 2213,
+      "FN": 1382,
+      "TP": 21929
+    },
+    "Hybrid": {
+      "Accuracy": 0.967913911634628,
+      "Precision": 0.9250792591356582,
+      "Recall": 0.9513105400883703,
+      "F1-Score": 0.9380115474906414,
+      "ROC-AUC": 0.9936741134716833,
+      "TN": 66241,
+      "FP": 1796,
+      "FN": 1135,
+      "TP": 22176
+    }
+  },
+  "feature_recomputed": "all test rows, all 18 features",
+  "model_sha256": {
+    "hybrid_xgboost.joblib": "b9cb76562a812ee2460d7f31bacb634b7f97f135fff0ca9fea1cf97b55829493",
+    "random_forest.joblib": "31e19af7e12e668fb044e9d129a7639433a631b04fd039e76957c63b4cdbffb0",
+    "svm_tfidf.joblib": "1db2ce41b406913569f32979c7a4f21d58d940fc99e9f76cc1292002c20ba02e",
+    "xgboost.joblib": "7ec5c5142cbffaae48667d2067438bb6aad63e3d8f62cb648350b79bbe26bd89"
+  }
+}

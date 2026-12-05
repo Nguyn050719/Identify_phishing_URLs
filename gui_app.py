@@ -298,7 +298,7 @@ class PhishingDetectorApp:
         short_type = "warning" if feats['is_shortened'] else "neutral"
         add_feature_row("Liên kết rút gọn", "Có" if feats['is_shortened'] else "Không", short_badge, short_type)
 
-        official_badge = "Chính chủ Uy tín" if feats['is_official_domain'] else "Thông thường"
+        official_badge = "Trong danh sách tham chiếu" if feats['is_official_domain'] else "Thông thường"
         official_type = "success" if feats['is_official_domain'] else "neutral"
         add_feature_row("Tên miền chính thức", "Có" if feats['is_official_domain'] else "Không", official_badge, official_type)
 
@@ -332,15 +332,15 @@ class PhishingDetectorApp:
             card_border = "#991b1b"
             title_text = "CẢNH BÁO: PHISHING URL"
             title_color = "#f87171"
-            sub_text = f"Mức độ rủi ro: {main_prob*100:.1f}% | Khuyến cáo không truy cập hoặc nhập thông tin"
+            sub_text = f"Xác suất mô hình: {main_prob*100:.1f}% | Khuyến cáo không truy cập hoặc nhập thông tin"
             sub_color = "#fca5a5"
             bar_color = "#ef4444"
         else:
             card_bg = "#022c22"
             card_border = "#065f46"
-            title_text = "LIÊN KẾT AN TOÀN"
+            title_text = "MÔ HÌNH DỰ ĐOÁN BENIGN"
             title_color = "#4ade80"
-            sub_text = f"Mức độ tin cậy: {(1-main_prob)*100:.1f}% | Tỷ lệ rủi ro thấp ({main_prob*100:.1f}%)"
+            sub_text = f"Điểm lớp benign: {(1-main_prob)*100:.1f}% | Xác suất lớp dương {main_prob*100:.1f}%"
             sub_color = "#86efac"
             bar_color = "#10b981"
 
@@ -378,7 +378,7 @@ class PhishingDetectorApp:
 
                 badge_bg = "#7f1d1d" if is_m_phish else "#065f46"
                 badge_fg = "#fca5a5" if is_m_phish else "#6ee7b7"
-                badge_text = "PHISHING (LỪA ĐẢO)" if is_m_phish else "AN TOÀN"
+                badge_text = "PHISHING (DỰ ĐOÁN)" if is_m_phish else "BENIGN (DỰ ĐOÁN)"
                 m_badge = ctk.CTkLabel(top_row, text=f" {badge_text} ", font=ctk.CTkFont(size=11, weight="bold"),
                                        fg_color=badge_bg, text_color=badge_fg, corner_radius=4)
                 m_badge.pack(side="right")
@@ -584,20 +584,6 @@ class PhishingDetectorApp:
         main_prob = float(self.predictor.main_proba(probs)[0])
         is_phishing = (main_prob >= PHISHING_THRESHOLD)
 
-        if feats['is_official_domain'] == 1 and feats['has_ip'] == 0 and feats['is_shortened'] == 0 and feats['abnormal_double_slash'] == 0 and feats['subdomain_abuse'] == 0 and feats.get('at_in_host', feats['has_at_symbol']) == 0 and feats['targets_brand'] == 0:
-            is_phishing = False
-            main_prob = min(main_prob, 0.05)
-
-        # Cảnh báo tăng cường đối với URL rút gọn
-        if feats['is_shortened']:
-            if feats['has_security_keywords'] or feats['targets_brand']:
-                is_phishing = True
-                main_prob = max(main_prob, 0.65)
-            elif not feats.get('unshortened_url'):
-                main_prob = max(main_prob, 0.40)
-                if main_prob >= PHISHING_THRESHOLD:
-                    is_phishing = True
-
         risk_factors = []
         if feats.get('unshortened_url'):
             risk_factors.append(f"Đã giải mã liên kết rút gọn thành URL Đích: '{feats['unshortened_url']}'.")
@@ -742,27 +728,12 @@ class PhishingDetectorApp:
                 main_prob = float(probs_main[idx])
                 is_phish = (main_prob >= PHISHING_THRESHOLD)
 
-                # Official Whitelist Check
-                if feats['is_official_domain'] == 1 and feats['has_ip'] == 0 and feats['is_shortened'] == 0 and feats['abnormal_double_slash'] == 0 and feats['subdomain_abuse'] == 0 and feats.get('at_in_host', feats['has_at_symbol']) == 0 and feats['targets_brand'] == 0:
-                    is_phish = False
-                    main_prob = min(main_prob, 0.05)
-
-                # Heuristic tăng cường cho URL rút gọn
-                if feats['is_shortened']:
-                    if feats['has_security_keywords'] or feats['targets_brand']:
-                        is_phish = True
-                        main_prob = max(main_prob, 0.65)
-                    elif not feats.get('unshortened_url'):
-                        main_prob = max(main_prob, 0.40)
-                        if main_prob >= PHISHING_THRESHOLD:
-                            is_phish = True
-
                 if is_phish:
                     phish_count += 1
                     status_str = "PHISHING (Lừa đảo)"
                 else:
                     safe_count += 1
-                    status_str = "BENIGN (An toàn)"
+                    status_str = "BENIGN (Mô hình dự đoán)"
 
                 row = {
                     "STT": idx + 1,

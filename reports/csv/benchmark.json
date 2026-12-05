@@ -1,0 +1,28 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.14",
+  "cpu": "AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD",
+  "batch_size": 64,
+  "network": false,
+  "runs": [
+    {
+      "urls": 1,
+      "seconds": 0.08283329999903799,
+      "urls_per_second": 12.072439465910616,
+      "rss_mib": 888.60546875
+    },
+    {
+      "urls": 100,
+      "seconds": 0.2651789999999892,
+      "urls_per_second": 377.1037676437579,
+      "rss_mib": 888.6953125
+    },
+    {
+      "urls": 1000,
+      "seconds": 2.081587499998932,
+      "urls_per_second": 480.402577360074,
+      "rss_mib": 888.8046875
+    }
+  ],
+  "scope": "single warm run; extraction + inference; excludes load and HTTP; end RSS, not peak"
+}

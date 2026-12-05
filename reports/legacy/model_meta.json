@@ -1,0 +1,152 @@
+{
+  "trained_at": "2026-11-09T13:24:00",
+  "feature_columns": [
+    "url_length",
+    "host_path_length",
+    "subdomain_count",
+    "subdomain_abuse",
+    "has_ip",
+    "abnormal_double_slash",
+    "has_at_symbol",
+    "is_shortened",
+    "has_security_keywords",
+    "security_keyword_count",
+    "targets_brand",
+    "is_official_domain",
+    "count_dots",
+    "count_hyphens",
+    "count_digits",
+    "shannon_entropy",
+    "brand_min_distance",
+    "digit_letter_ratio"
+  ],
+  "hybrid_extra_feature": "svm_tfidf_prob",
+  "model_files": {
+    "Random Forest": "random_forest.joblib",
+    "XGBoost": "xgboost.joblib",
+    "SVM": "svm_tfidf.joblib",
+    "Hybrid": "hybrid_xgboost.joblib"
+  },
+  "main_model": "Hybrid",
+  "thresholds": {
+    "Random Forest": 0.63,
+    "XGBoost": 0.65,
+    "SVM": 0.41,
+    "Hybrid": 0.78
+  },
+  "svm_C": 0.1,
+  "split": "GroupShuffleSplit theo tên miền: 70% train / 10% validation / 20% test",
+  "n_samples": {
+    "total": 526182,
+    "train": 388109,
+    "val": 43263,
+    "test": 94810,
+    "vn_extra": 18993,
+    "test_vn": 4229
+  },
+  "vn_sample_weight": 1.0,
+  "test_metrics": {
+    "Random Forest": {
+      "Ngưỡng": 0.63,
+      "Accuracy": 0.8867,
+      "Precision": 0.8147,
+      "Recall": 0.6926,
+      "F1-Score": 0.7487,
+      "ROC-AUC": 0.9163,
+      "TN": 68067,
+      "FP": 3639,
+      "FN": 7102,
+      "TP": 16002,
+      "Thời gian train (s)": 38.4
+    },
+    "XGBoost": {
+      "Ngưỡng": 0.65,
+      "Accuracy": 0.8834,
+      "Precision": 0.7786,
+      "Recall": 0.7285,
+      "F1-Score": 0.7527,
+      "ROC-AUC": 0.9201,
+      "TN": 66920,
+      "FP": 4786,
+      "FN": 6273,
+      "TP": 16831,
+      "Thời gian train (s)": 15.2
+    },
+    "SVM": {
+      "Ngưỡng": 0.41,
+      "Accuracy": 0.9576,
+      "Precision": 0.9153,
+      "Recall": 0.9102,
+      "F1-Score": 0.9127,
+      "ROC-AUC": 0.9854,
+      "TN": 69760,
+      "FP": 1946,
+      "FN": 2075,
+      "TP": 21029,
+      "Thời gian train (s)": 13.3
+    },
+    "Hybrid": {
+      "Ngưỡng": 0.78,
+      "Accuracy": 0.9693,
+      "Precision": 0.9496,
+      "Recall": 0.923,
+      "F1-Score": 0.9361,
+      "ROC-AUC": 0.9915,
+      "TN": 70574,
+      "FP": 1132,
+      "FN": 1778,
+      "TP": 21326,
+      "Thời gian train (s)": 54.0
+    }
+  },
+  "test_metrics_vn": {
+    "Random Forest": {
+      "Ngưỡng": 0.63,
+      "Accuracy": 0.9021,
+      "Precision": 0.6802,
+      "Recall": 0.5874,
+      "F1-Score": 0.6304,
+      "ROC-AUC": 0.9064,
+      "TN": 3462,
+      "FP": 166,
+      "FN": 248,
+      "TP": 353
+    },
+    "XGBoost": {
+      "Ngưỡng": 0.65,
+      "Accuracy": 0.9071,
+      "Precision": 0.7232,
+      "Recall": 0.5607,
+      "F1-Score": 0.6317,
+      "ROC-AUC": 0.9032,
+      "TN": 3499,
+      "FP": 129,
+      "FN": 264,
+      "TP": 337
+    },
+    "SVM": {
+      "Ngưỡng": 0.41,
+      "Accuracy": 0.9085,
+      "Precision": 0.6286,
+      "Recall": 0.8702,
+      "F1-Score": 0.7299,
+      "ROC-AUC": 0.9515,
+      "TN": 3319,
+      "FP": 309,
+      "FN": 78,
+      "TP": 523
+    },
+    "Hybrid": {
+      "Ngưỡng": 0.78,
+      "Accuracy": 0.9362,
+      "Precision": 0.7691,
+      "Recall": 0.787,
+      "F1-Score": 0.778,
+      "ROC-AUC": 0.9658,
+      "TN": 3486,
+      "FP": 142,
+      "FN": 128,
+      "TP": 473
+    }
+  }
+}

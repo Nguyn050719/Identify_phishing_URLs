@@ -23,6 +23,11 @@ class PhishingPredictor:
                 self.meta = json.load(f)
         self.hybrid_extra = self.meta.get("hybrid_extra_feature", "svm_tfidf_prob")
         self.models = {}
+        self.load_warnings = []
+        if self.meta.get('feature_columns', FEATURE_COLUMNS) != FEATURE_COLUMNS:
+            self.load_warnings.append('Feature schema mismatch; load matching code and model bundle')
+            self.main_model = None
+            return
         for name, fname in self.meta.get("model_files", DEFAULT_FILES).items():
             path = os.path.join(models_dir, fname)
             if os.path.exists(path):
@@ -30,6 +35,9 @@ class PhishingPredictor:
                     self.models[name] = joblib.load(path)
                 except Exception as e:
                     print(f"Lỗi tải mô hình {name}: {e}")
+        if "Hybrid" in self.models and "SVM" not in self.models:
+            self.models.pop("Hybrid")
+            self.load_warnings.append("Hybrid unavailable: missing SVM dependency")
         # Mô hình quyết định chính: Hybrid -> Random Forest -> mô hình bất kỳ còn lại
         self.main_model = next((m for m in [self.meta.get("main_model", "Hybrid"), "Hybrid", "Random Forest"]
                                 + MODEL_ORDER if m in self.models), None)
@@ -62,4 +70,4 @@ class PhishingPredictor:
     def main_proba(self, probs):
         if self.main_model in probs:
             return probs[self.main_model]
-        return np.mean(list(probs.values()), axis=0) if probs else None
+        raise RuntimeError("Selected model unavailable; refusing to mix probabilities and thresholds")

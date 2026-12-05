@@ -17,6 +17,9 @@ import sys
 import glob
 import json
 import time
+import hashlib
+import platform
+import importlib.metadata
 from datetime import datetime
 from multiprocessing import Pool
 
@@ -36,6 +39,7 @@ from sklearn.metrics import (accuracy_score, auc, confusion_matrix, f1_score,
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
+from svm_pipeline import WeightedSVMPipeline
 
 from url_features import FEATURE_COLUMNS, extract_features, get_registered_domain, normalize_url
 
@@ -66,9 +70,39 @@ def build_svm_vectorizer():
     ])
 
 
-def build_svm_classifier(C):
-    return CalibratedClassifierCV(LinearSVC(C=C, class_weight="balanced", max_iter=5000,
-                                            random_state=RANDOM_STATE), cv=3, method="sigmoid")
+def build_svm_classifier(C, urls, y, groups):
+    # Both calibration and outer OOF hold out entire domains. TF-IDF is
+    # inside the estimator, so even inner calibration folds learn no IDF
+    # or vocabulary from their held-out domains.
+    splits = list(GroupKFold(n_splits=3).split(urls, y, groups))
+    for a, b in splits:
+        if len(np.unique(y[a])) != 2 or len(np.unique(y[b])) != 2:
+            raise ValueError("Calibration fold needs both classes; revise group split")
+    estimator = WeightedSVMPipeline([
+        ("tfidf", build_svm_vectorizer()),
+        ("svm", LinearSVC(C=C, class_weight="balanced", max_iter=5000,
+                          random_state=RANDOM_STATE)),
+    ])
+    return CalibratedClassifierCV(estimator, cv=splits, method="sigmoid")
+
+
+def clean_rows(raw):
+    from urllib.parse import urlsplit
+    raw = raw.copy()
+    labels = raw["Label"].astype("string").str.strip().str.lower().map(_LABEL_MAP)
+    if labels.isna().any():
+        raise ValueError("Missing or unsupported labels; refusing implicit benign labels")
+    raw["Label_encoded"] = labels.astype(int)
+    raw["URL"] = raw["URL"].map(normalize_url)
+    def valid(u):
+        try:
+            p = urlsplit('http://' + u)
+            return bool(u and p.hostname and ('.' in p.hostname or ':' in p.hostname)
+                        and not any(c.isspace() or ord(c) < 32 for c in u)
+                        and p.port != 0)
+        except ValueError:
+            return False
+    return raw[raw["URL"].map(valid)].copy()
 
 
 def best_threshold(y, prob):
@@ -121,11 +155,11 @@ def load_and_prepare():
     # Dữ liệu VN đặt trước để khi trùng URL thì giữ nhãn nguồn gốc 'vn'
     raw = pd.concat([load_vn_data(), raw], ignore_index=True)
     n0 = len(raw)
-    raw["URL"] = raw["URL"].astype(str).map(normalize_url)
-    raw = raw[raw["URL"] != ""]
-    raw["Label_encoded"] = (raw["Label"].str.lower() == "bad").astype(int)
+    raw = clean_rows(raw)
+    n_valid = len(raw)
     conflict = raw.groupby("URL")["Label_encoded"].transform("nunique") > 1
     n_conflict = raw.loc[conflict, "URL"].nunique()
+    n_conflict_rows = int(conflict.sum())
     raw = raw[~conflict].drop_duplicates("URL").reset_index(drop=True)
     print(f"    - {n0:,} dòng -> {len(raw):,} URL duy nhất "
           f"(loại {n0 - len(raw):,} dòng trùng/mâu thuẫn, {n_conflict} URL mâu thuẫn nhãn)")
@@ -133,10 +167,16 @@ def load_and_prepare():
 
     print("[*] Trích xuất 18 đặc trưng (song song, giữ thứ tự) ...")
     t0 = time.time()
-    with Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
+    with Pool(min(8, max(1, (os.cpu_count() or 2) - 2))) as pool:
         rows = pool.map(_features_worker, raw["URL"].tolist(), chunksize=2000)
     feats = pd.DataFrame(rows, columns=FEATURE_COLUMNS + ["reg_domain"])
     df = pd.concat([raw[["URL", "Label", "Label_encoded", "origin"]], feats], axis=1)
+    df.attrs['cleaning_counts'] = {
+        'raw_rows': n0, 'invalid_url_rows': n0 - n_valid,
+        'conflicting_urls': int(n_conflict), 'conflicting_rows': n_conflict_rows,
+        'duplicate_same_label_rows': n_valid - n_conflict_rows - len(df),
+        'retained_rows': len(df),
+    }
     print(f"    - Xong trong {time.time() - t0:.0f}s")
 
     # Kiểm tra căn chỉnh dòng: url_length phải bằng độ dài URL (đã unquote) của chính dòng đó
@@ -144,11 +184,18 @@ def load_and_prepare():
     aligned = (df["URL"].map(lambda u: len(urllib.parse.unquote(u))) == df["url_length"]).mean()
     assert aligned > 0.999, f"Đặc trưng bị lệch dòng! (chỉ {aligned:.2%} khớp)"
     print(f"    - Kiểm tra căn chỉnh đặc trưng/URL: {aligned:.2%} khớp")
+    # Recompute all 18 columns for a deterministic sample, including domain.
+    for i in np.random.default_rng(RANDOM_STATE).choice(len(df), min(1000, len(df)), replace=False):
+        expected = _features_worker(df.iloc[i]["URL"])
+        assert np.allclose(df.iloc[i][FEATURE_COLUMNS].astype(float), expected[:-1])
+        assert df.iloc[i]["reg_domain"] == expected[-1]
+
     return df
 
 
 def main():
-    sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     sns.set_theme(style="whitegrid")
     for d in (MODELS_DIR, FIG_DIR, CSV_DIR, os.path.dirname(PROCESSED_PATH)):
         os.makedirs(d, exist_ok=True)
@@ -166,6 +213,24 @@ def main():
     df["split"] = "train"
     df.loc[val_idx, "split"] = "val"
     df.loc[test_idx, "split"] = "test"
+    sets = {name: set(groups[idx]) for name, idx in
+            [("train", train_idx), ("val", val_idx), ("test", test_idx)]}
+    overlap = {f"{a}_{b}": len(sets[a] & sets[b])
+               for a, b in [("train", "val"), ("train", "test"), ("val", "test")]}
+    assert not any(overlap.values()), overlap
+    manifest = df[["URL", "reg_domain", "Label_encoded", "origin", "split"]].copy()
+    manifest["url_sha256"] = manifest.pop("URL").map(lambda u: hashlib.sha256(u.encode()).hexdigest())
+    manifest.to_csv(os.path.join(CSV_DIR, "split_manifest.csv.gz"), index=False, compression="gzip")
+    audit = {"domain_overlap": overlap, "unique_urls": bool(df.URL.is_unique),
+             "cleaning_counts": df.attrs['cleaning_counts'],
+             "n_samples": len(df), "feature_schema": FEATURE_COLUMNS,
+             "python": platform.python_version(),
+             "versions": {n: importlib.metadata.version(n) for n in
+                          ["numpy", "pandas", "scikit-learn", "xgboost", "tldextract"]},
+             "source_sha256": {f: hashlib.sha256(open(f, "rb").read()).hexdigest()
+                 for f in [RAW_PATH] + sorted(glob.glob(os.path.join(VN_DIR, "*.csv")))}}
+    with open(os.path.join(CSV_DIR, "data_audit.json"), "w", encoding="utf-8") as f:
+        json.dump(audit, f, ensure_ascii=False, indent=2)
     df.to_csv(PROCESSED_PATH, index=False)
     print(f"[✓] Đã lưu {PROCESSED_PATH}")
     for name, idx in [("Train", train_idx), ("Validation", val_idx), ("Test", test_idx)]:
@@ -225,18 +290,18 @@ def main():
 
     print("[*] Huấn luyện SVM (LinearSVC + hiệu chỉnh xác suất) ...")
     t0 = time.time()
-    svm_clf = build_svm_classifier(best_C).fit(V_tr, y_tr, sample_weight=w_tr)
+    svm_clf = build_svm_classifier(best_C, urls[train_idx], y_tr, groups[train_idx]).fit(urls[train_idx], y_tr, sample_weight=w_tr)
     times["SVM"] = time.time() - t0
-    models["SVM"] = Pipeline([("tfidf", vec), ("svm", svm_clf)])
-    prob_val["SVM"] = svm_clf.predict_proba(V_val)[:, 1]
-    prob_te["SVM"] = svm_clf.predict_proba(V_te)[:, 1]
+    models["SVM"] = svm_clf
+    prob_val["SVM"] = svm_clf.predict_proba(urls[val_idx])[:, 1]
+    prob_te["SVM"] = svm_clf.predict_proba(urls[test_idx])[:, 1]
 
     # ---- 4. Hybrid: stacking 18 đặc trưng + xác suất SVM ----
     print("[*] Tạo xác suất SVM out-of-fold (GroupKFold theo tên miền) cho Hybrid ...")
     t0 = time.time()
     oof = np.zeros(len(train_idx), dtype=np.float32)
     for k, (a, b) in enumerate(GroupKFold(n_splits=4).split(V_tr, y_tr, groups[train_idx]), 1):
-        oof[b] = build_svm_classifier(best_C).fit(V_tr[a], y_tr[a], sample_weight=w_tr[a]).predict_proba(V_tr[b])[:, 1]
+        oof[b] = build_svm_classifier(best_C, urls[train_idx][a], y_tr[a], groups[train_idx][a]).fit(urls[train_idx][a], y_tr[a], sample_weight=w_tr[a]).predict_proba(urls[train_idx][b])[:, 1]
         print(f"    - fold {k}/4 xong")
     H_tr = X.iloc[train_idx].assign(**{HYBRID_EXTRA: oof})
     H_val = X.iloc[val_idx].assign(**{HYBRID_EXTRA: prob_val["SVM"]})
@@ -290,6 +355,8 @@ def main():
     for m, f in files.items():
         joblib.dump(models[m], os.path.join(MODELS_DIR, f), compress=3)
     meta = {
+        "pipeline_version": "2-fold-local-tfidf-group-calibration",
+        "data_audit": audit,
         "trained_at": datetime.now().isoformat(timespec="seconds"),
         "feature_columns": FEATURE_COLUMNS,
         "hybrid_extra_feature": HYBRID_EXTRA,
